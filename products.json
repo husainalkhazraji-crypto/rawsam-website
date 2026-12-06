@@ -1,0 +1,99 @@
+{
+  "currency": "IQD",
+  "categories": [
+    {"id": "machines", "ar": "مكائن وهوكات", "en": "Machines & pens"},
+    {"id": "needles", "ar": "إبر وخراطيش", "en": "Needles & cartridges"},
+    {"id": "inks", "ar": "أحبار", "en": "Inks"},
+    {"id": "power", "ar": "باور وبطاريات", "en": "Power & batteries"},
+    {"id": "stencil", "ar": "ستنسل وكاربون", "en": "Stencil & carbon"},
+    {"id": "studio", "ar": "معدات الاستوديو", "en": "Studio gear"}
+  ],
+  "products": [
+    {
+      "id": "fk-hook-2bat", "cat": "machines", "img": ["img/p12.jpg"], "price": 120000, "badge": "offer",
+      "ar": "هوك FK شحن بطاريتين", "en": "FK wireless pen, 2 batteries",
+      "dar": "هوك شحن ويا بطاريتين، تشتغل بوحدة وتشحن الثانية. عرض خاص بـ 120 ألف.",
+      "den": "Wireless pen with two batteries — work on one while the other charges. Special offer."
+    },
+    {
+      "id": "hercules-hook-2bat", "cat": "machines", "img": ["img/p03.jpg"], "price": null,
+      "ar": "هوك هرقل شحن بطاريتين", "en": "Hercules wireless pen, 2 batteries",
+      "dar": "من شركة هرقل، مزوّد بتقنية اختيار الستروك حتى تحدد مدى ارتداد الإبرة حسب الشغل.",
+      "den": "By Hercules, with adjustable stroke so you set the needle travel for each job."
+    },
+    {
+      "id": "hercules-pro-needles", "cat": "needles", "img": ["img/p06.jpg"], "price": null,
+      "ar": "إبر هوك هرقل برو", "en": "Hercules Pro cartridges",
+      "dar": "حادة وما ترتج أثناء الشغل، حتى يطلع الخط واضح بدون تعرجات.",
+      "den": "Sharp and stable while working, for clean lines without wobble.",
+      "sizes": {
+        "ar": "خط: 0401RL، 0403RL، 0805RL، 0807RL، 0809RL، 1RL، 3RL، 5RL، 7RL، 9RL، 11RL — تظليل وتحشية: 7RM، 9RM، 11RM، 13RM، 15RM، 17RM، 23RM، 25RM، 35RM، 45RM — ماكنوم: 9M1، 13M1",
+        "en": "Liner: 0401RL, 0403RL, 0805RL, 0807RL, 0809RL, 1RL, 3RL, 5RL, 7RL, 9RL, 11RL — Shader/fill: 7RM, 9RM, 11RM, 13RM, 15RM, 17RM, 23RM, 25RM, 35RM, 45RM — Magnum: 9M1, 13M1"
+      }
+    },
+    {
+      "id": "dynamic-black", "cat": "inks", "img": ["img/p04.jpg", "img/p05.jpg"], "price": null,
+      "ar": "أحبار داينمك السوداء", "en": "Dynamic black inks",
+      "dar": "حبر أمريكي أصلي، اختيار كثير من المحترفين لسواد فاحم وثبات عالي. سبعة أنواع حسب الشغل.",
+      "den": "Original American ink chosen by many pros for deep black and strong hold. Seven types for different work.",
+      "sizes": {
+        "ar": "Black للخط والتظليل — Triple Black للتحشية الغامقة — Union Black للتظليل والدمج — Ganga Black للبورتريه والأسود والرمادي — Hard Line للخطوط العريضة — BLK Out للتغطية والملء الكامل — Mr. Reyes Cover-Up لتغطية الوشوم القديمة",
+        "en": "Black for lining and shading — Triple Black for dark fills — Union Black for smooth blending — Ganga Black for portraits and black & grey — Hard Line for bold outlines — BLK Out for full solid fills — Mr. Reyes Cover-Up for covering old tattoos"
+      }
+    },
+    {
+      "id": "starbrite-tm", "cat": "inks", "img": ["img/p08.jpg"], "price": null,
+      "ar": "أحبار ستاربرايت TM", "en": "Starbrite TM inks",
+      "dar": "أحبار ستاربرايت الأمريكية المعروفة، ألوان ثابتة وزاهية.",
+      "den": "The well-known American Starbrite colours — bright and stable."
+    },
+    {
+      "id": "rca-battery", "cat": "power", "img": ["img/p13.jpg"], "price": null,
+      "ar": "بطارية هوك RCA", "en": "RCA pen battery",
+      "dar": "ويا كبسة تشغيل وإطفاء، تحوّل الهوك الكهربائي إلى شحن.",
+      "den": "With on/off switch — turns a corded pen into a wireless one."
+    },
+    {
+      "id": "clear-power", "cat": "power", "img": ["img/p09.jpg"], "price": null,
+      "ar": "باور شفاف", "en": "Clear power supply",
+      "dar": "لتشغيل الهوك والكويل، شكل شفاف مميز ونوعية ممتازة.",
+      "den": "Runs pens and coil machines — distinctive clear body, solid quality."
+    },
+    {
+      "id": "platinum-carbon", "cat": "stencil", "img": ["img/p01.jpg"], "price": null,
+      "ar": "كاربون وشم بلاتينيوم", "en": "Platinum stencil carbon",
+      "dar": "ممتاز للطابعات وللتخطيط اليدوي. الورقة الصفراء تنقطع بسهولة ويا الطابعة، ويطبع التفاصيل بدون فراغات.",
+      "den": "Great for printers and hand tracing. The yellow sheet tears off easily in a printer and details transfer without gaps."
+    },
+    {
+      "id": "carbon-roll-30m", "cat": "stencil", "img": ["img/p14.jpg"], "price": null,
+      "ar": "رولة كاربون طابعة 30 متر", "en": "Printer carbon roll, 30 m",
+      "dar": "رولة كاربون للطابعات الحرارية بطول 30 متر.",
+      "den": "Thermal printer stencil roll, 30 metres long."
+    },
+    {
+      "id": "stencil-gel", "cat": "stencil", "img": ["img/p10.jpg"], "price": null,
+      "ar": "ستينسل جل — مادة طبع الرسمة", "en": "Stencil transfer gel",
+      "dar": "مادة طبع الرسمة على الجسم، متوفرة بثلاث أحجام.",
+      "den": "Transfers the stencil to the skin. Available in three sizes."
+    },
+    {
+      "id": "cartridge-washer", "cat": "studio", "img": ["img/p02.jpg"], "price": null,
+      "ar": "جهاز شطف الكاترج", "en": "Cartridge washer",
+      "dar": "للشغل بألوان متعددة: حساس ذكي يشتغل تلقائي، تدفق ماي قابل للتعديل، يدعم أنبوب تصريف، شحن Type-C. أسود وبنفسجي.",
+      "den": "For multi-colour work: smart auto sensor, adjustable water flow, drain tube support, USB-C charging. Black or purple."
+    },
+    {
+      "id": "cpl-glasses", "cat": "studio", "img": ["img/p11.jpg"], "price": null,
+      "ar": "نظارات CPL مانعة للانعكاس", "en": "CPL anti-glare glasses",
+      "dar": "تمنع انعكاس الضوء على الجلد، والتعتيم قابل للتعديل.",
+      "den": "Cut glare on the skin, with adjustable tint."
+    },
+    {
+      "id": "alu-bed", "cat": "studio", "img": ["img/p07.jpg"], "price": null,
+      "ar": "سدية ألمنيوم متحركة", "en": "Aluminium adjustable bed",
+      "dar": "سدية متحركة من الألمنيوم، ويا إمكانية اختيار الارتفاع.",
+      "den": "Mobile aluminium client bed with adjustable height."
+    }
+  ]
+}
