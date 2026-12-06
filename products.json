@@ -1,5 +1,7 @@
 {
   "currency": "IQD",
+  "delivery": {"بغداد": 5000},
+  "orderWhatsApp": "9647702039791",
   "categories": [
     {"id": "machines", "ar": "مكائن وهوكات", "en": "Machines & pens"},
     {"id": "needles", "ar": "إبر وخراطيش", "en": "Needles & cartridges"},
@@ -22,13 +24,19 @@
       "den": "By Hercules, with adjustable stroke so you set the needle travel for each job."
     },
     {
-      "id": "hercules-pro-needles", "cat": "needles", "img": ["img/p06.jpg"], "price": null,
-      "ar": "إبر هوك هرقل برو", "en": "Hercules Pro cartridges",
-      "dar": "حادة وما ترتج أثناء الشغل، حتى يطلع الخط واضح بدون تعرجات.",
-      "den": "Sharp and stable while working, for clean lines without wobble.",
-      "sizes": {
-        "ar": "خط: 0401RL، 0403RL، 0805RL، 0807RL، 0809RL، 1RL، 3RL، 5RL، 7RL، 9RL، 11RL — تظليل وتحشية: 7RM، 9RM، 11RM، 13RM، 15RM، 17RM، 23RM، 25RM، 35RM، 45RM — ماكنوم: 9M1، 13M1",
-        "en": "Liner: 0401RL, 0403RL, 0805RL, 0807RL, 0809RL, 1RL, 3RL, 5RL, 7RL, 9RL, 11RL — Shader/fill: 7RM, 9RM, 11RM, 13RM, 15RM, 17RM, 23RM, 25RM, 35RM, 45RM — Magnum: 9M1, 13M1"
+      "id": "hercules-needles", "cat": "needles", "img": ["img/p06.jpg"], "price": 20000,
+      "ar": "ابر هوك هرقل", "en": "Hercules cartridges",
+      "msg": {"ar": "ابر هرقل", "en": "Hercules cartridges"},
+      "unit": {"ar": "باكيت", "en": "pack", "note_ar": "الباكيت 20 إبرة", "note_en": "Pack of 20 needles"},
+      "dar": "إبر هوك هرقل أصلية، حادة وما ترتج أثناء الشغل حتى يطلع الخط واضح بدون تعرجات. كل القياسات بنفس السعر: الباكيت 20 إبرة بـ 20 ألف.",
+      "den": "Original Hercules cartridges — sharp and stable for clean lines without wobble. Every size is the same price: 20,000 IQD for a pack of 20.",
+      "variants": {
+        "label": {"ar": "القياس", "en": "Size"},
+        "groups": [
+          {"ar": "خط (RL)", "en": "Liner (RL)", "items": ["0401RL", "0403RL", "0805RL", "0807RL", "0809RL", "1201RL", "1203RL", "1205RL", "1207RL", "1209RL", "1211RL"]},
+          {"ar": "تظليل وتحشية (RM)", "en": "Shader / fill (RM)", "items": ["1207RM", "1209RM", "1211RM", "1213RM", "1215RM", "1217RM", "1223RM", "1225RM", "1235RM", "1245RM"]},
+          {"ar": "ماكنوم (M1)", "en": "Magnum (M1)", "items": ["1209M1", "1213M1"]}
+        ]
       }
     },
     {
