@@ -24,7 +24,7 @@ html{scroll-padding-top:76px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;line-height:1.15;margin:0;text-wrap:balance}
 h2{font-size:clamp(28px,4vw,42px);font-weight:800}
-a{color:inherit}img{display:block;max-width:100%}
+a{color:inherit}img{display:block;max-width:100%}[hidden]{display:none!important}
 .band{padding:clamp(40px,5vw,76px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;font:600 16px "IBM Plex Sans Arabic",sans-serif;text-decoration:none;border:0;cursor:pointer;white-space:nowrap}
 .btn:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -131,7 +131,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 <section class="band" id="shop">
   <div class="wrap">
     <div class="shophead">
-      <div><h2 data-t="shopH">المتجر</h2><p class="sub" data-t="shopP">ضيف المنتجات للسلة، وبعدين أرسل الطلب كامل بالواتساب للفرع اللي تختاره.</p></div>
+      <div><h2 data-t="shopH">المتجر</h2><p class="sub" data-t="shopP">ضيف المنتجات للسلة، وبعدين أرسل الطلب كامل بالواتساب ويوصلك لباب البيت.</p></div>
     </div>
     <div class="bar"><input id="q" class="search" type="search" data-tp="searchPh" placeholder="دوّر على منتج… (حبر، إبر، هوك)" aria-label="search"></div>
     <div class="cats" id="cats" role="toolbar"></div>
@@ -270,7 +270,13 @@ html[dir=rtl] .drawer{--off:-110%}html[dir=ltr] .drawer{--off:110%}
 .dfoot label{font-weight:600;font-size:14px;display:grid;gap:4px}
 .dfoot select,.dfoot input{min-height:46px;font:16px "IBM Plex Sans Arabic",sans-serif;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.total{display:flex;justify-content:space-between;font:700 16px Alexandria,sans-serif}
+.sums{display:grid;gap:4px;font-size:15px}
+.sums div{display:flex;justify-content:space-between;gap:10px}
+.sums .tot{font:700 17px Alexandria,sans-serif;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.sums small{color:var(--mut);font-size:13px}
+.vsel{min-height:48px;font:16px "IBM Plex Sans Arabic",sans-serif;padding:0 12px;border-radius:12px;border:2px solid var(--vi);background:var(--bg);color:var(--ink);width:100%}
+.vlab{font-weight:600;font-size:14px;display:grid;gap:4px}
+.unit{font-size:13px;color:var(--mut)}
 .dempty{padding:50px 10px;text-align:center;color:var(--mut)}
 .scrim{position:fixed;inset:0;background:rgba(10,6,25,.5);z-index:35;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.on{opacity:1;pointer-events:auto}
@@ -288,9 +294,10 @@ html[dir=rtl] .drawer{--off:-110%}html[dir=ltr] .drawer{--off:110%}
     </div>
     <div class="two">
       <label><span data-t="fHow">الاستلام</span><select id="cHow"><option value="d" data-t="hD">توصيل</option><option value="p" data-t="hP">استلام من الفرع</option></select></label>
-      <label><span data-t="fBranch">الفرع</span><select id="cBranch"><option value="k" data-t="bK">الكرادة</option><option value="m" data-t="bM">المنصور</option></select></label>
+      <label id="branchBox" hidden><span data-t="fBranch">الفرع</span><select id="cBranch"><option value="k" data-t="bK">الكرادة</option><option value="m" data-t="bM">المنصور</option></select></label>
     </div>
-    <div class="total"><span data-t="tItems">عدد القطع</span><span id="tN">0</span></div>
+    <label id="addrBox"><span data-t="fAddr">العنوان (المنطقة وأقرب نقطة دالة)</span><input id="cAddr" autocomplete="street-address" data-tp="addrPh" placeholder="مثلاً: زيونة، قرب جامع الرحمن"></label>
+    <div class="sums" id="sums"></div>
     <a class="btn wa" id="send" href="#" target="_blank" rel="noopener" data-t="send">أرسل الطلب بالواتساب</a>
   </div>
 </aside>
@@ -301,10 +308,12 @@ html[dir=rtl] .drawer{--off:-110%}html[dir=ltr] .drawer{--off:110%}
 const WA={k:'9647702039791',m:'9647730017778'};
 const CITIES=[['بغداد','Baghdad'],['البصرة','Basra'],['نينوى','Nineveh'],['أربيل','Erbil'],['السليمانية','Sulaymaniyah'],['دهوك','Duhok'],['كركوك','Kirkuk'],['النجف','Najaf'],['كربلاء','Karbala'],['بابل','Babylon'],['الأنبار','Anbar'],['ديالى','Diyala'],['صلاح الدين','Saladin'],['واسط','Wasit'],['ذي قار','Dhi Qar'],['ميسان','Maysan'],['المثنى','Muthanna'],['القادسية','Qadisiyyah'],['حلبجة','Halabja']];
 const T={
- ar:{brand:'روسم تاتو',navShop:'المتجر',navBrands:'الوكالات',navBranches:'الفروع',navContact:'تواصل',heroH:'مواد ومكائن الوشم <b>الأصلية</b> ببغداد',heroP:'روسم تاتو لاستيراد مواد الوشم: أحبار أمريكية أصلية، هوكات وإبر، باورات وكاربون ستنسل. اختار منتجاتك وأرسل الطلب بالواتساب — ونوصّل لكل محافظات العراق.',heroBtn:'تسوّق الآن',heroBtn2:'فروعنا',f1:'وكيل معتمد لأحبار أمريكية',f2:'فرعين: الكرادة والمنصور',f3:'توصيل لكل المحافظات',cap1:'أحبار داينمك',cap2:'كاربون بلاتينيوم',cap3:'هوك FK — 120 ألف',offer:'عرض',shopH:'المتجر',shopP:'ضيف المنتجات للسلة، وبعدين أرسل الطلب كامل بالواتساب للفرع اللي تختاره.',searchPh:'دوّر على منتج… (حبر، إبر، هوك)',loading:'جاري تحميل المنتجات…',all:'الكل',brH:'وكلاء لأحبار أمريكية أصلية',brP:'نستورد مباشرة، فتوصلك البضاعة أصلية وبسعر المستورد.',agent:'وكيل',d1:'مكائن وهوكات أصلية',d1p:'ماركات عالمية، قطع غيار وأجهزة ليزر.',d2:'توصيل لكل المحافظات',d2p:'من بغداد للبصرة لأربيل — الطلب يوصلك لباب البيت.',d3:'استلام من الفرع',d3p:'اطلب واستلم من الكرادة أو المنصور.',brnH:'فروعنا ببغداد',brnP:'تعال زورنا، أو اتصل وراسلنا مباشرة.',bK2:'فرع الكرادة',bM2:'فرع المنصور',aK:'الكرادة داخل، شارع ٧ قصور، مول الفرحان',aM:'المنصور، شارع بابلون مول، تقاطع نادي الصيد',waBtn:'واتساب',callBtn:'اتصال',mapBtn:'الخريطة',ftH:'تابعنا على إنستغرام',ftP:'المنتجات الجديدة والعروض تنزل أول بأول.',privacy:'سياسة الخصوصية',cartH:'سلة الطلب',fName:'الاسم',fCity:'المحافظة',fHow:'الاستلام',hD:'توصيل',hP:'استلام من الفرع',fBranch:'الفرع',bK:'الكرادة',bM:'المنصور',tItems:'عدد القطع',send:'أرسل الطلب بالواتساب',add:'أضف للسلة',details:'التفاصيل',ask:'السعر عند الطلب',iqd:'د.ع',none:'ما لگينا منتج بهالاسم.',empty:'السلة فارغة — ضيف منتجات من المتجر.',rm:'حذف',added:'انضاف للسلة ✓',sizes:'الأنواع والقياسات',note:'ملاحظة (قياس، لون، عدد…)',qty:'العدد',err:'ما گدرنا نحمّل المنتجات، حدّث الصفحة.',
-  msg:(lines,o)=>`هلا روسم، أريد أطلب:\n${lines}\n\nالاسم: ${o.name||'-'}\nالمحافظة: ${o.city}\nالاستلام: ${o.how}\nالفرع: ${o.branch}\n\nشنو السعر الكلي والتوفر؟`},
- en:{brand:'Rawsam Tattoo',navShop:'Shop',navBrands:'Brands',navBranches:'Branches',navContact:'Contact',heroH:'<b>Original</b> tattoo supplies in Baghdad',heroP:'Rawsam Tattoo imports tattoo supplies: original American inks, pens and needles, power supplies and stencil carbon. Build your order and send it on WhatsApp — we deliver to every Iraqi province.',heroBtn:'Shop now',heroBtn2:'Our branches',f1:'Official agent for American inks',f2:'Two branches: Karrada & Mansour',f3:'Delivery to all provinces',cap1:'Dynamic inks',cap2:'Platinum carbon',cap3:'FK pen — 120K offer',offer:'Offer',shopH:'Shop',shopP:'Add products to your basket, then send the whole order on WhatsApp to the branch you pick.',searchPh:'Search… (ink, needles, pen)',loading:'Loading products…',all:'All',brH:'Agents for original American inks',brP:'We import directly, so you get genuine stock at importer prices.',agent:'Agent',d1:'Original machines & pens',d1p:'Global brands, spare parts and laser devices.',d2:'Delivery to every province',d2p:'From Baghdad to Basra to Erbil — to your door.',d3:'Branch pick-up',d3p:'Order and collect from Karrada or Mansour.',brnH:'Our branches in Baghdad',brnP:'Visit us, or call and message us directly.',bK2:'Karrada branch',bM2:'Mansour branch',aK:'Karrada Dakhil, 7 Qusoor St, Al-Farhan Mall',aM:'Mansour, Babylon Mall St, Hunting Club intersection',waBtn:'WhatsApp',callBtn:'Call',mapBtn:'Map',ftH:'Follow us on Instagram',ftP:'New products and offers go up first.',privacy:'Privacy policy',cartH:'Order basket',fName:'Name',fCity:'Province',fHow:'Receive',hD:'Delivery',hP:'Branch pick-up',fBranch:'Branch',bK:'Karrada',bM:'Mansour',tItems:'Items',send:'Send order on WhatsApp',add:'Add to basket',details:'Details',ask:'Price on request',iqd:'IQD',none:'No product matches that.',empty:'Your basket is empty — add products from the shop.',rm:'Remove',added:'Added to basket ✓',sizes:'Types & sizes',note:'Note (size, colour, count…)',qty:'Qty',err:'Could not load products — please refresh.',
-  msg:(lines,o)=>`Hi Rawsam, I'd like to order:\n${lines}\n\nName: ${o.name||'-'}\nProvince: ${o.city}\nReceive: ${o.how}\nBranch: ${o.branch}\n\nTotal price and availability?`}
+ ar:{brand:'روسم تاتو',navShop:'المتجر',navBrands:'الوكالات',navBranches:'الفروع',navContact:'تواصل',heroH:'مواد ومكائن الوشم <b>الأصلية</b> ببغداد',heroP:'روسم تاتو لاستيراد مواد الوشم: أحبار أمريكية أصلية، هوكات وإبر، باورات وكاربون ستنسل. اختار منتجاتك وأرسل الطلب بالواتساب — ونوصّل لكل محافظات العراق.',heroBtn:'تسوّق الآن',heroBtn2:'فروعنا',f1:'وكيل معتمد لأحبار أمريكية',f2:'فرعين: الكرادة والمنصور',f3:'توصيل لكل المحافظات',cap1:'أحبار داينمك',cap2:'كاربون بلاتينيوم',cap3:'هوك FK — 120 ألف',offer:'عرض',shopH:'المتجر',shopP:'ضيف المنتجات للسلة، وبعدين أرسل الطلب كامل بالواتساب ويوصلك لباب البيت.',searchPh:'دوّر على منتج… (حبر، إبر، هوك)',loading:'جاري تحميل المنتجات…',all:'الكل',brH:'وكلاء لأحبار أمريكية أصلية',brP:'نستورد مباشرة، فتوصلك البضاعة أصلية وبسعر المستورد.',agent:'وكيل',d1:'مكائن وهوكات أصلية',d1p:'ماركات عالمية، قطع غيار وأجهزة ليزر.',d2:'توصيل لكل المحافظات',d2p:'من بغداد للبصرة لأربيل — الطلب يوصلك لباب البيت.',d3:'استلام من الفرع',d3p:'اطلب واستلم من الكرادة أو المنصور.',brnH:'فروعنا ببغداد',brnP:'تعال زورنا، أو اتصل وراسلنا مباشرة.',bK2:'فرع الكرادة',bM2:'فرع المنصور',aK:'الكرادة داخل، شارع ٧ قصور، مول الفرحان',aM:'المنصور، شارع بابلون مول، تقاطع نادي الصيد',waBtn:'واتساب',callBtn:'اتصال',mapBtn:'الخريطة',ftH:'تابعنا على إنستغرام',ftP:'المنتجات الجديدة والعروض تنزل أول بأول.',privacy:'سياسة الخصوصية',cartH:'سلة الطلب',fName:'الاسم',fCity:'المحافظة',fHow:'الاستلام',hD:'توصيل',hP:'استلام من الفرع',fBranch:'الفرع',bK:'الكرادة',bM:'المنصور',tItems:'عدد القطع',send:'أرسل الطلب بالواتساب',add:'أضف للسلة',details:'التفاصيل',ask:'السعر عند الطلب',iqd:'د.ع',none:'ما لگينا منتج بهالاسم.',empty:'السلة فارغة — ضيف منتجات من المتجر.',rm:'حذف',added:'انضاف للسلة ✓',sizes:'الأنواع والقياسات',note:'ملاحظة (لون، نوع…)',qty:'العدد',err:'ما گدرنا نحمّل المنتجات، حدّث الصفحة.',fAddr:'العنوان (المنطقة وأقرب نقطة دالة)',addrPh:'مثلاً: زيونة، قرب جامع الرحمن',choose:'اختار القياس',needV:'اختار القياس أول',sub:'مجموع المنتجات',deliv:'التوصيل',delivAsk:'يتحدد ويا الطلب',total:'المجموع',partial:'بعض المنتجات سعرها يتأكد بالواتساب',thousand:'الف',mD:'توصيل',mT:'مجموع',
+  line:(name,n,unit,price)=>`${name} عدد ${n}${unit?' '+unit:''}${price?' '+price:''}`,
+  msg:(lines,o)=>`هلا روسم، أريد أطلب:\n${lines}\n\nالاسم: ${o.name||'-'}\nالمحافظة: ${o.city}\n${o.pick?`الاستلام: من فرع ${o.branch}`:`العنوان: ${o.addr||'-'}`}`},
+ en:{brand:'Rawsam Tattoo',navShop:'Shop',navBrands:'Brands',navBranches:'Branches',navContact:'Contact',heroH:'<b>Original</b> tattoo supplies in Baghdad',heroP:'Rawsam Tattoo imports tattoo supplies: original American inks, pens and needles, power supplies and stencil carbon. Build your order and send it on WhatsApp — we deliver to every Iraqi province.',heroBtn:'Shop now',heroBtn2:'Our branches',f1:'Official agent for American inks',f2:'Two branches: Karrada & Mansour',f3:'Delivery to all provinces',cap1:'Dynamic inks',cap2:'Platinum carbon',cap3:'FK pen — 120K offer',offer:'Offer',shopH:'Shop',shopP:'Add products to your basket, then send the whole order on WhatsApp — delivered to your door.',searchPh:'Search… (ink, needles, pen)',loading:'Loading products…',all:'All',brH:'Agents for original American inks',brP:'We import directly, so you get genuine stock at importer prices.',agent:'Agent',d1:'Original machines & pens',d1p:'Global brands, spare parts and laser devices.',d2:'Delivery to every province',d2p:'From Baghdad to Basra to Erbil — to your door.',d3:'Branch pick-up',d3p:'Order and collect from Karrada or Mansour.',brnH:'Our branches in Baghdad',brnP:'Visit us, or call and message us directly.',bK2:'Karrada branch',bM2:'Mansour branch',aK:'Karrada Dakhil, 7 Qusoor St, Al-Farhan Mall',aM:'Mansour, Babylon Mall St, Hunting Club intersection',waBtn:'WhatsApp',callBtn:'Call',mapBtn:'Map',ftH:'Follow us on Instagram',ftP:'New products and offers go up first.',privacy:'Privacy policy',cartH:'Order basket',fName:'Name',fCity:'Province',fHow:'Receive',hD:'Delivery',hP:'Branch pick-up',fBranch:'Branch',bK:'Karrada',bM:'Mansour',tItems:'Items',send:'Send order on WhatsApp',add:'Add to basket',details:'Details',ask:'Price on request',iqd:'IQD',none:'No product matches that.',empty:'Your basket is empty — add products from the shop.',rm:'Remove',added:'Added to basket ✓',sizes:'Types & sizes',note:'Note (colour, type…)',qty:'Qty',err:'Could not load products — please refresh.',fAddr:'Address (area and nearest landmark)',addrPh:'e.g. Zayouna, near Al-Rahman mosque',choose:'Choose a size',needV:'Choose a size first',sub:'Products',deliv:'Delivery',delivAsk:'Confirmed with the order',total:'Total',partial:'Some prices are confirmed on WhatsApp',thousand:'K',mD:'Delivery',mT:'Total',
+  line:(name,n,unit,price)=>`${name} ×${n}${unit?' '+unit:''}${price?' — '+price:''}`,
+  msg:(lines,o)=>`Hi Rawsam, I'd like to order:\n${lines}\n\nName: ${o.name||'-'}\nProvince: ${o.city}\n${o.pick?`Pick-up: ${o.branch} branch`:`Address: ${o.addr||'-'}`}`}
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const $=id=>document.getElementById(id);
@@ -314,7 +323,9 @@ if(get('rs-lang')==='en')L='en';
 try{cart=JSON.parse(get('rs-cart')||'[]')||[]}catch(e){cart=[]}
 const fmt=n=>Number(n).toLocaleString(L==='ar'?'ar-IQ':'en-US');
 const P=id=>D.products.find(p=>p.id===id);
-const priceHtml=p=>p.price?`<span class="price">${fmt(p.price)} ${T[L].iqd}</span>`:`<span class="price q">${T[L].ask}</span>`;
+const priceHtml=p=>p.price?`<span class="price">${fmt(p.price)} ${T[L].iqd}${p.unit?` <span class="unit">/ ${esc(p.unit[L])}</span>`:''}</span>`:`<span class="price q">${T[L].ask}</span>`;
+const kfmt=v=>L==='ar'?(v%1000===0?`${v/1000} ${T.ar.thousand}`:`${v.toLocaleString('en-US')} د.ع`):`${v.toLocaleString('en-US')} IQD`;
+const delivFee=()=>{const c=CITIES[+$('cCity').value||0][0];const f=(D.delivery||{})[c];return f==null?null:f};
 function renderCats(){
   const cs=[{id:'all',ar:T.ar.all,en:T.en.all},...D.categories];
   $('cats').innerHTML=cs.map(c=>`<button type="button" data-c="${esc(c.id)}" aria-pressed="${c.id===cat}">${esc(c[L])}</button>`).join('');
@@ -325,7 +336,7 @@ function renderGrid(){
   const list=D.products.filter(p=>(cat==='all'||p.cat===cat)&&(!q||[p.ar,p.en,p.dar,p.den,p.sizes?.ar,p.sizes?.en].join(' ').toLowerCase().includes(q)));
   $('grid').innerHTML=list.length?list.map(p=>{
     const cn=D.categories.find(c=>c.id===p.cat)?.[L]||'';
-    return `<article class="card"><button class="ph" type="button" data-v="${esc(p.id)}" aria-label="${esc(p[L])}"><img src="${esc(p.img[0])}" alt="${esc(p[L])}" loading="lazy" width="900" height="900">${p.badge?`<span class="badge">${t.offer}</span>`:''}</button><div class="body"><span class="cat">${esc(cn)}</span><h3>${esc(p[L])}</h3><p>${esc(L==='ar'?p.dar:p.den)}</p>${priceHtml(p)}<div class="row"><button class="btn pri" type="button" data-a="${esc(p.id)}">${t.add}</button><button class="btn more" type="button" data-v="${esc(p.id)}">${t.details}</button></div></div></article>`;
+    return `<article class="card"><button class="ph" type="button" data-v="${esc(p.id)}" aria-label="${esc(p[L])}"><img src="${esc(p.img[0])}" alt="${esc(p[L])}" loading="lazy" width="900" height="900">${p.badge?`<span class="badge">${t.offer}</span>`:''}</button><div class="body"><span class="cat">${esc(cn)}</span><h3>${esc(p[L])}</h3><p>${esc(L==='ar'?p.dar:p.den)}</p>${priceHtml(p)}<div class="row"><button class="btn pri" type="button" ${p.variants?`data-v="${esc(p.id)}"`:`data-a="${esc(p.id)}"`}>${p.variants?t.choose:t.add}</button><button class="btn more" type="button" data-v="${esc(p.id)}">${t.details}</button></div></div></article>`;
   }).join(''):`<div class="empty">${t.none}</div>`;
 }
 let qvState={id:null,n:1,img:0};
@@ -335,8 +346,8 @@ function openQV(id){
 function drawQV(){
   const p=P(qvState.id),t=T[L];
   $('qvBody').innerHTML=`<div class="gal"><img src="${esc(p.img[qvState.img])}" alt="${esc(p[L])}">${p.img.length>1?`<div class="thumbs">${p.img.map((s,i)=>`<button type="button" data-i="${i}" aria-current="${i===qvState.img}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>`:''}</div>
-  <div class="qinfo"><span class="cat">${esc(D.categories.find(c=>c.id===p.cat)?.[L]||'')}</span><h3>${esc(p[L])}</h3>${priceHtml(p)}<p>${esc(L==='ar'?p.dar:p.den)}</p>${p.sizes?`<div class="sizes"><b>${t.sizes}</b>${esc(p.sizes[L])}</div>`:''}
-  <input class="note-in" id="qvNote" placeholder="${esc(t.note)}">
+  <div class="qinfo"><span class="cat">${esc(D.categories.find(c=>c.id===p.cat)?.[L]||'')}</span><h3>${esc(p[L])}</h3>${priceHtml(p)}<p>${esc(L==='ar'?p.dar:p.den)}</p>${p.unit?`<span class="unit">${esc(p.unit['note_'+L]||'')}</span>`:''}${p.sizes?`<div class="sizes"><b>${t.sizes}</b>${esc(p.sizes[L])}</div>`:''}
+  ${p.variants?`<label class="vlab">${esc(p.variants.label[L])}<select class="vsel" id="qvVar"><option value="">${t.choose}</option>${p.variants.groups.map(g=>`<optgroup label="${esc(g[L])}">${g.items.map(s=>`<option>${esc(s)}</option>`).join('')}</optgroup>`).join('')}</select></label>`:`<input class="note-in" id="qvNote" placeholder="${esc(t.note)}">`}
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty" aria-label="${t.qty}"><button type="button" data-q="-1">−</button><span id="qvN">${qvState.n}</span><button type="button" data-q="1">+</button></div><button class="btn pri" type="button" id="qvAdd" style="flex:1">${t.add}</button></div></div>`;
 }
 function add(id,n=1,note=''){
@@ -347,17 +358,27 @@ function add(id,n=1,note=''){
 function saveCart(){set('rs-cart',JSON.stringify(cart));renderCart()}
 function renderCart(){
   const t=T[L];cart=cart.filter(c=>P(c.id)||!D.products.length);
-  const n=cart.reduce((a,c)=>a+c.n,0);$('cartN').textContent=n;$('tN').textContent=n;
-  $('items').innerHTML=cart.length?cart.map((c,i)=>{const p=P(c.id);if(!p)return'';return `<div class="it"><img src="${esc(p.img[0])}" alt=""><div><b>${esc(p[L])}</b><small>${c.note?esc(c.note)+' · ':''}${p.price?fmt(p.price)+' '+t.iqd:t.ask}</small><br><button class="rm" type="button" data-r="${i}">${t.rm}</button></div><div class="qty"><button type="button" data-cq="${i}" data-d="-1">−</button><span>${c.n}</span><button type="button" data-cq="${i}" data-d="1">+</button></div></div>`}).join(''):`<div class="dempty">${t.empty}</div>`;
+  const n=cart.reduce((a,c)=>a+c.n,0);$('cartN').textContent=n;
+  $('items').innerHTML=cart.length?cart.map((c,i)=>{const p=P(c.id);if(!p)return'';return `<div class="it"><img src="${esc(p.img[0])}" alt=""><div><b>${esc(p[L])}${p.variants&&c.note?' '+esc(c.note):''}</b><small>${!p.variants&&c.note?esc(c.note)+' · ':''}${p.price?fmt(p.price*c.n)+' '+t.iqd:t.ask}</small><br><button class="rm" type="button" data-r="${i}">${t.rm}</button></div><div class="qty"><button type="button" data-cq="${i}" data-d="-1">−</button><span>${c.n}</span><button type="button" data-cq="${i}" data-d="1">+</button></div></div>`}).join(''):`<div class="dempty">${t.empty}</div>`;
   $('dfoot').style.display=cart.length?'':'none';
   setSend();
 }
+function calc(){
+  const pick=$('cHow').value==='p';let sub=0,all=true;
+  cart.forEach(c=>{const p=P(c.id);if(!p)return;if(p.price)sub+=p.price*c.n;else all=false});
+  const fee=pick?0:delivFee();
+  return {pick,sub,all,fee,total:sub+(fee||0)};
+}
 function setSend(){
-  const t=T[L],b=$('cBranch').value,ci=+$('cCity').value||0;
-  const lines=cart.map(c=>{const p=P(c.id);return p?`• ${p[L]} × ${c.n}${c.note?' ('+c.note+')':''}`:''}).filter(Boolean).join('\n');
-  const o={name:$('cName').value.trim(),city:CITIES[ci][L==='ar'?0:1],how:$('cHow').value==='d'?t.hD:t.hP,branch:b==='k'?t.bK:t.bM};
-  set('rs-name',o.name);
-  $('send').href=`https://wa.me/${WA[b]}?text=${encodeURIComponent(t.msg(lines,o))}`;
+  const t=T[L],pick=$('cHow').value==='p',b=pick?$('cBranch').value:'k',ci=+$('cCity').value||0,k=calc();
+  $('branchBox').hidden=!pick;$('addrBox').hidden=pick;
+  $('sums').innerHTML=`<div><span>${t.sub}</span><b>${k.sub?fmt(k.sub)+' '+t.iqd:'—'}</b></div>${pick?'':`<div><span>${t.deliv}</span><b>${k.fee==null?`<small>${t.delivAsk}</small>`:fmt(k.fee)+' '+t.iqd}</b></div>`}<div class="tot"><span>${t.total}</span><span>${fmt(k.total)} ${t.iqd}</span></div>${k.all?'':`<small>${t.partial}</small>`}`;
+  const lines=cart.map(c=>{const p=P(c.id);if(!p)return'';const nm=(p.msg?p.msg[L]:p[L])+(c.note?(p.variants?' ':' (')+c.note+(p.variants?'':')'):'');return t.line(nm,c.n,p.unit?p.unit[L]:'',p.price?kfmt(p.price*c.n):'')}).filter(Boolean);
+  if(!pick)lines.push(k.fee==null?`${t.mD}: ${t.delivAsk}`:`${t.mD} ${kfmt(k.fee)}`);
+  lines.push(`${t.mT} ${kfmt(k.total)}${k.all?'':' + '+t.partial}`);
+  const o={name:$('cName').value.trim(),city:CITIES[ci][L==='ar'?0:1],pick,branch:b==='k'?t.bK:t.bM,addr:$('cAddr').value.trim()};
+  set('rs-name',o.name);set('rs-addr',o.addr);
+  $('send').href=`https://wa.me/${pick?WA[b]:(D.orderWhatsApp||WA.k)}?text=${encodeURIComponent(t.msg(lines.join('\n'),o))}`;
 }
 let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
 function openCart(o){$('drawer').classList.toggle('open',o);$('scrim').classList.toggle('on',o)}
@@ -378,7 +399,10 @@ $('qv').addEventListener('click',e=>{
   if(e.target===$('qv')||e.target.closest('[data-close]')){$('qv').close();return}
   const th=e.target.closest('[data-i]');if(th){qvState.img=+th.dataset.i;drawQV();return}
   const q=e.target.closest('[data-q]');if(q){qvState.n=Math.max(1,qvState.n+ +q.dataset.q);$('qvN').textContent=qvState.n;return}
-  if(e.target.id==='qvAdd'){add(qvState.id,qvState.n,$('qvNote').value.trim());$('qv').close()}
+  if(e.target.id==='qvAdd'){
+    const vs=$('qvVar');if(vs&&!vs.value){vs.focus();toast(T[L].needV);return}
+    add(qvState.id,qvState.n,vs?vs.value:($('qvNote')?.value.trim()||''));
+    if(vs){vs.value='';qvState.n=1;$('qvN').textContent=1}else $('qv').close()}
 });
 $('cartBtn').addEventListener('click',()=>openCart(true));
 $('dclose').addEventListener('click',()=>openCart(false));
@@ -388,8 +412,8 @@ $('items').addEventListener('click',e=>{
   const r=e.target.closest('[data-r]');if(r){cart.splice(+r.dataset.r,1);saveCart();return}
   const q=e.target.closest('[data-cq]');if(q){const c=cart[+q.dataset.cq];c.n=Math.max(1,c.n+ +q.dataset.d);saveCart()}
 });
-['cName','cCity','cHow','cBranch'].forEach(id=>$(id).addEventListener('input',setSend));
-$('cName').value=get('rs-name')||'';
+['cName','cCity','cHow','cBranch','cAddr'].forEach(id=>{$(id).addEventListener('input',setSend);$(id).addEventListener('change',setSend)});
+$('cName').value=get('rs-name')||'';$('cAddr').value=get('rs-addr')||'';
 $('yr').textContent=new Date().getFullYear();
 apply();
 fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;apply()}).catch(()=>{$('grid').innerHTML=`<div class="load">${T[L].err}</div>`});
