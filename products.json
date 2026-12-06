@@ -1,6 +1,6 @@
 {
   "currency": "IQD",
-  "delivery": {"بغداد": 5000},
+  "delivery": {"default": 5000},
   "orderWhatsApp": "9647702039791",
   "categories": [
     {"id": "machines", "ar": "مكائن وهوكات", "en": "Machines & pens"},
