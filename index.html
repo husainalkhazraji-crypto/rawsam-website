@@ -289,6 +289,8 @@ html[dir=rtl] .drawer{--off:-110%}html[dir=ltr] .drawer{--off:110%}
 .scrim.on{opacity:1;pointer-events:auto}
 .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:600;z-index:50;transition:transform .25s}
 .toast.on{transform:translate(-50%,0)}
+dialog .toast{position:fixed}
+#qvAdd.ok{background:#1f9d55;border-color:#1f9d55;color:#fff}
 </style>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="cart">
@@ -395,7 +397,7 @@ function setSend(){
   set('rs-name',o.name);set('rs-addr',o.addr);
   $('send').href=`https://wa.me/${pick?WA[b]:(D.orderWhatsApp||WA.k)}?text=${encodeURIComponent(t.msg(lines.join('\n'),o))}`;
 }
-let tt;function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+let tt;function toast(s){const e=$('toast'),q=$('qv'),host=q.open?q:document.body;if(e.parentNode!==host)host.appendChild(e);e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
 function openCart(o){$('drawer').classList.toggle('open',o);$('scrim').classList.toggle('on',o)}
 function apply(){
   const t=T[L],h=document.documentElement;h.lang=L;h.dir=L==='ar'?'rtl':'ltr';
@@ -417,6 +419,7 @@ $('qv').addEventListener('click',e=>{
   if(e.target.id==='qvAdd'){
     const vs=$('qvVar');if(vs&&!vs.value){vs.focus();toast(pickTxt(P(qvState.id))+(L==='ar'?' أول':' first'));return}
     add(qvState.id,qvState.n,vs?vs.value:($('qvNote')?.value.trim()||''));
+    {const ab=$('qvAdd');ab.textContent=T[L].added;ab.classList.add('ok');setTimeout(()=>{if($('qvAdd')){$('qvAdd').textContent=T[L].add;$('qvAdd').classList.remove('ok')}},1400)}
     if(vs){qvState.n=1;$('qvN').textContent=1}else $('qv').close()}
 });
 $('qv').addEventListener('change',e=>{if(e.target.id==='qvVar')qvPick(e.target.value)});
