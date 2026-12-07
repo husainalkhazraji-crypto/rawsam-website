@@ -833,6 +833,30 @@
    "den": "For practising brow tattoo."
   },
   {
+   "id": "half-head-practice",
+   "cat": "training",
+   "img": [
+    "img/q20.jpg"
+   ],
+   "price": 10000,
+   "ar": "مجسم نصف رأس للتدريب",
+   "en": "Half-head practice mannequin",
+   "dar": "للتدريب على تاتو الحاجب والتوريد والتنقيط وثقب الجسم.",
+   "den": "For practising brow tattoo, lip blush, eyeliner dotting and body piercing."
+  },
+  {
+   "id": "nose-lip-practice",
+   "cat": "training",
+   "img": [
+    "img/q21.jpg"
+   ],
+   "price": 10000,
+   "ar": "مجسم أنف وشفة سيليكون",
+   "en": "Silicone nose & lip practice model",
+   "dar": "للتدريب على التوريد وثقب الأنف والحقن.",
+   "den": "For practising lip blush, nose piercing and injections."
+  },
+  {
    "id": "cartridge-washer",
    "cat": "studio",
    "img": [
