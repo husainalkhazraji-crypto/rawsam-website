@@ -104,9 +104,9 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
       <div class="facts"><span><i></i><span data-t="f1">وكيل معتمد لأحبار أمريكية</span></span><span><i></i><span data-t="f2">فرعين: الكرادة والمنصور</span></span><span><i></i><span data-t="f3">توصيل للمحافظات بـ 5 آلاف</span></span></div>
     </div>
     <div class="collage">
-      <figure class="c1"><img src="img/p04.jpg" alt="" width="900" height="900"><figcaption data-t="cap1">أحبار داينمك</figcaption></figure>
-      <figure class="c2"><img src="img/p01.jpg" alt="" width="900" height="900"><figcaption data-t="cap2">كاربون بلاتينيوم</figcaption></figure>
-      <figure class="c3"><span class="tag-offer" data-t="offer">عرض</span><img src="img/p12.jpg" alt="" width="900" height="900"><figcaption data-t="cap3">هوك FK — 120 ألف</figcaption></figure>
+      <figure class="c1"><img src="img/t/p04.jpg" alt="" width="600" height="600"><figcaption data-t="cap1">أحبار داينمك</figcaption></figure>
+      <figure class="c2"><img src="img/t/p01.jpg" alt="" width="600" height="600"><figcaption data-t="cap2">كاربون بلاتينيوم</figcaption></figure>
+      <figure class="c3"><span class="tag-offer" data-t="offer">عرض</span><img src="img/t/p12.jpg" alt="" width="600" height="600"><figcaption data-t="cap3">هوك FK — 120 ألف</figcaption></figure>
     </div>
   </div>
 </section>
@@ -265,7 +265,7 @@ dialog::backdrop{background:rgba(10,6,25,.6);backdrop-filter:blur(3px)}
 .x{position:absolute;top:10px;inset-inline-end:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;cursor:pointer;z-index:2}
 @media(max-width:720px){.qv{grid-template-columns:1fr}.qinfo{padding:18px}}
 </style>
-<dialog id="qv"><button class="x" type="button" data-close aria-label="close">×</button><div class="qv" id="qvBody"></div></dialog>
+<dialog id="qv"><button class="x" type="button" data-close aria-label="close">×</button><button class="share qsh" type="button" id="qvShare" aria-label="مشاركة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><div class="qv" id="qvBody"></div></dialog>
 
 <style>
 .drawer{position:fixed;inset-block:0;inset-inline-end:0;width:min(440px,100vw);background:var(--card);z-index:40;transform:translateX(var(--off));transition:transform .28s ease;display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.3)}
@@ -298,6 +298,10 @@ html[dir=rtl] .drawer{--off:-110%}html[dir=ltr] .drawer{--off:110%}
 .toast.on{transform:translate(-50%,0)}
 .share{position:absolute;top:10px;inset-inline-start:10px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#141217;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .share svg{width:19px;height:19px}
+.qsh{top:10px;width:44px;height:44px}
+.wafab{position:fixed;bottom:18px;inset-inline-start:18px;z-index:40;width:56px;height:56px;border-radius:50%;background:var(--wa);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.wafab svg{width:30px;height:30px}
+body.cart-open .wafab{display:none}
 dialog .toast{position:fixed}
 #qvAdd.ok{background:#1f9d55;border-color:#1f9d55;color:#fff}
 </style>
@@ -319,11 +323,13 @@ dialog .toast{position:fixed}
     <a class="btn wa" id="send" href="#" target="_blank" rel="noopener" data-t="send">أرسل الطلب بالواتساب</a>
   </div>
 </aside>
+<a class="wafab" id="waFab" href="https://wa.me/9647702039791?text=%D9%87%D9%84%D8%A7%20%D8%B1%D9%88%D8%B3%D9%85%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%B3%D8%A4%D8%A7%D9%84" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.2-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6 0-5.8 4.8-10.5 10.7-10.5s10.6 4.7 10.6 10.5S21.9 26.1 16 26.1zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.8 5 .8.4 1.4.6 1.9.7.8.3 1.6.2 2.2.1.7-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></a>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 {
 const TITLE=document.title;
+const th=s=>s.replace(/^img\/([^/]+)\.jpg$/,'img/t/$1.jpg');
 const WA={k:'9647702039791',m:'9647730017778'};
 const CITIES=[['بغداد','Baghdad'],['البصرة','Basra'],['نينوى','Nineveh'],['كركوك','Kirkuk'],['النجف','Najaf'],['كربلاء','Karbala'],['بابل','Babylon'],['الأنبار','Anbar'],['ديالى','Diyala'],['صلاح الدين','Saladin'],['واسط','Wasit'],['ذي قار','Dhi Qar'],['ميسان','Maysan'],['المثنى','Muthanna'],['القادسية','Qadisiyyah']];
 const T={
@@ -360,7 +366,7 @@ function renderGrid(){
   const list=D.products.filter(p=>(cat==='all'||p.cat===cat)&&(!q||[p.ar,p.en,p.dar,p.den,p.sizes?.ar,p.sizes?.en].join(' ').toLowerCase().includes(q)));
   $('grid').innerHTML=list.length?list.map(p=>{
     const cn=D.categories.find(c=>c.id===p.cat)?.[L]||'';
-    return `<article class="card"><button class="share" type="button" data-sh="${esc(p.id)}" aria-label="${t.share}" title="${t.share}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="ph" type="button" data-v="${esc(p.id)}" aria-label="${esc(p[L])}"><img src="${esc(p.img[0])}" alt="${esc(p[L])}" loading="lazy" width="900" height="900">${p.badge?`<span class="badge">${t.offer}</span>`:''}</button><div class="body"><span class="cat">${esc(cn)}</span><h3>${esc(p[L])}</h3><p>${esc(L==='ar'?p.dar:p.den)}</p>${priceHtml(p)}<div class="row"><button class="btn pri" type="button" ${p.variants?`data-v="${esc(p.id)}"`:`data-a="${esc(p.id)}"`}>${p.variants?pickTxt(p):t.add}</button><button class="btn more" type="button" data-v="${esc(p.id)}">${t.details}</button></div></div></article>`;
+    return `<article class="card"><button class="share" type="button" data-sh="${esc(p.id)}" aria-label="${t.share}" title="${t.share}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="ph" type="button" data-v="${esc(p.id)}" aria-label="${esc(p[L])}"><img src="${esc(th(p.img[0]))}" alt="${esc(p[L])}" loading="lazy" width="900" height="900">${p.badge?`<span class="badge">${t.offer}</span>`:''}</button><div class="body"><span class="cat">${esc(cn)}</span><h3>${esc(p[L])}</h3><p>${esc(L==='ar'?p.dar:p.den)}</p>${priceHtml(p)}<div class="row"><button class="btn pri" type="button" ${p.variants?`data-v="${esc(p.id)}"`:`data-a="${esc(p.id)}"`}>${p.variants?pickTxt(p):t.add}</button><button class="btn more" type="button" data-v="${esc(p.id)}">${t.details}</button></div></div></article>`;
   }).join(''):`<div class="empty">${t.none}</div>`;
 }
 let qvState={id:null,n:1,img:0,v:''};
@@ -375,8 +381,8 @@ function qvDesc(p){const it=qvState.v&&vItems(p).find(i=>i.n===qvState.v);if(it&
 function qvPrice(p){const it=qvState.v&&vItems(p).find(i=>i.n===qvState.v);return it&&it.price?priceHtml({...p,price:it.price,variants:null}):priceHtml(p)}
 function qvPick(v){const p=P(qvState.id);qvState.v=v;const it=vItems(p).find(i=>i.n===v);if(it&&it.img){const k=p.img.indexOf(it.img);if(k>=0)qvState.img=k}drawQV()}
 function drawQV(){
-  const p=P(qvState.id),t=T[L];
-  $('qvBody').innerHTML=`<div class="gal"><img src="${esc(p.img[qvState.img])}" alt="${esc(p[L])}">${p.img.length>1?`<div class="thumbs">${p.img.map((s,i)=>`<button type="button" data-i="${i}" aria-current="${i===qvState.img}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>`:''}</div>
+  const p=P(qvState.id),t=T[L];$('qvShare').dataset.sh=p.id;$('qvShare').setAttribute('aria-label',t.share);
+  $('qvBody').innerHTML=`<div class="gal"><img src="${esc(p.img[qvState.img])}" alt="${esc(p[L])}">${p.img.length>1?`<div class="thumbs">${p.img.map((s,i)=>`<button type="button" data-i="${i}" aria-current="${i===qvState.img}"><img src="${esc(th(s))}" alt=""></button>`).join('')}</div>`:''}</div>
   <div class="qinfo"><span class="cat">${esc(D.categories.find(c=>c.id===p.cat)?.[L]||'')}</span><h3>${esc(p[L])}</h3>${qvPrice(p)}<p>${esc(qvDesc(p))}</p>${p.unit?`<span class="unit">${esc(p.unit['note_'+L]||'')}</span>`:''}${p.sizes?`<div class="sizes"><b>${t.sizes}</b>${esc(p.sizes[L])}</div>`:''}
   ${p.variants?`<label class="vlab">${esc(p.variants.label[L])}<select class="vsel" id="qvVar"><option value="">${pickTxt(p)}</option>${p.variants.groups.map(g=>`<optgroup label="${esc(g[L])}">${g.items.map(vI).map(i=>`<option value="${esc(i.n)}"${i.n===qvState.v?' selected':''}>${esc(i.n)}${i.price?' — '+fmt(i.price)+' '+t.iqd:''}</option>`).join('')}</optgroup>`).join('')}</select></label>`:`<input class="note-in" id="qvNote" placeholder="${esc(t.note)}">`}
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty" aria-label="${t.qty}"><button type="button" data-q="-1">−</button><span id="qvN">${qvState.n}</span><button type="button" data-q="1">+</button></div><button class="btn pri" type="button" id="qvAdd" style="flex:1">${t.add}</button></div></div>`;
@@ -390,7 +396,7 @@ function saveCart(){set('rs-cart',JSON.stringify(cart));renderCart()}
 function renderCart(){
   const t=T[L];cart=cart.filter(c=>P(c.id)||!D.products.length);
   const n=cart.reduce((a,c)=>a+c.n,0);$('cartN').textContent=n;
-  $('items').innerHTML=cart.length?cart.map((c,i)=>{const p=P(c.id);if(!p)return'';return `<div class="it"><img src="${esc(p.img[0])}" alt=""><div><b>${esc(p[L])}${p.variants&&c.note?' '+esc(c.note):''}</b><small>${!p.variants&&c.note?esc(c.note)+' · ':''}${unitPrice(p,c.note)?fmt(unitPrice(p,c.note)*c.n)+' '+t.iqd:t.ask}</small><br><button class="rm" type="button" data-r="${i}">${t.rm}</button></div><div class="qty"><button type="button" data-cq="${i}" data-d="-1">−</button><span>${c.n}</span><button type="button" data-cq="${i}" data-d="1">+</button></div></div>`}).join(''):`<div class="dempty">${t.empty}</div>`;
+  $('items').innerHTML=cart.length?cart.map((c,i)=>{const p=P(c.id);if(!p)return'';return `<div class="it"><img src="${esc(th(p.img[0]))}" alt=""><div><b>${esc(p[L])}${p.variants&&c.note?' '+esc(c.note):''}</b><small>${!p.variants&&c.note?esc(c.note)+' · ':''}${unitPrice(p,c.note)?fmt(unitPrice(p,c.note)*c.n)+' '+t.iqd:t.ask}</small><br><button class="rm" type="button" data-r="${i}">${t.rm}</button></div><div class="qty"><button type="button" data-cq="${i}" data-d="-1">−</button><span>${c.n}</span><button type="button" data-cq="${i}" data-d="1">+</button></div></div>`}).join(''):`<div class="dempty">${t.empty}</div>`;
   $('dfoot').style.display=cart.length?'':'none';
   setSend();
 }
@@ -412,7 +418,7 @@ function setSend(){
   $('send').href=`https://wa.me/${pick?WA[b]:(D.orderWhatsApp||WA.k)}?text=${encodeURIComponent(t.msg(lines.join('\n'),o))}`;
 }
 let tt;function toast(s){const e=$('toast'),q=$('qv'),host=q.open?q:document.body;if(e.parentNode!==host)host.appendChild(e);e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
-function openCart(o){$('drawer').classList.toggle('open',o);$('scrim').classList.toggle('on',o)}
+function openCart(o){$('drawer').classList.toggle('open',o);document.body.classList.toggle('cart-open',o);$('scrim').classList.toggle('on',o)}
 function apply(){
   const t=T[L],h=document.documentElement;h.lang=L;h.dir=L==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-t]').forEach(el=>{const v=t[el.dataset.t];if(typeof v==='string')el.innerHTML=v});
