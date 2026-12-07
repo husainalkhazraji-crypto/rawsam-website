@@ -128,6 +128,40 @@
    "den": "Hercules pen with Hercules power supply and foot pedal."
   },
   {
+   "id": "grip-covers-10",
+   "cat": "machines",
+   "img": [
+    "img/q29.jpg"
+   ],
+   "price": 10000,
+   "ar": "قبضة إسفنج — 10 قطع",
+   "en": "Foam grip covers, 10 pcs",
+   "dar": "غطاء إسفنج للقبضة يريح اليد أثناء الشغل. الباكيت 10 قطع، ومتوفر بحجمين.",
+   "den": "Foam grip covers for a comfortable hold. Pack of 10, in two sizes.",
+   "unit": {
+    "ar": "باكيت",
+    "en": "pack",
+    "note_ar": "الباكيت 10 قطع",
+    "note_en": "Pack of 10"
+   },
+   "variants": {
+    "label": {
+     "ar": "الحجم",
+     "en": "Size"
+    },
+    "groups": [
+     {
+      "ar": "الخيارات",
+      "en": "Options",
+      "items": [
+       "25 ملم داخلي / 37 ملم خارجي",
+       "30 ملم داخلي / 42 ملم خارجي"
+      ]
+     }
+    ]
+   }
+  },
+  {
    "id": "hercules-needles",
    "cat": "needles",
    "img": [
@@ -197,6 +231,24 @@
       ]
      }
     ]
+   }
+  },
+  {
+   "id": "cartridge-sponge-50",
+   "cat": "needles",
+   "img": [
+    "img/q25.jpg"
+   ],
+   "price": 10000,
+   "ar": "إسفنجة تنظيف إبر الكاترج — 50 قطعة",
+   "en": "Cartridge cleaning sponges, 50 pcs",
+   "dar": "إسفنج معقم لتنظيف إبر الكاترج، الباكيت 50 قطعة.",
+   "den": "Sterile sponges for cleaning cartridge needles, pack of 50.",
+   "unit": {
+    "ar": "باكيت",
+    "en": "pack",
+    "note_ar": "الباكيت 50 قطعة",
+    "note_en": "Pack of 50"
    }
   },
   {
@@ -480,13 +532,36 @@
    "id": "platinum-carbon",
    "cat": "stencil",
    "img": [
+    "img/q30.jpg",
     "img/p01.jpg"
    ],
    "price": null,
    "ar": "كاربون وشم بلاتينيوم",
    "en": "Platinum stencil carbon",
-   "dar": "ممتاز للطابعات وللتخطيط اليدوي. الورقة الصفراء تنقطع بسهولة ويا الطابعة، ويطبع التفاصيل بدون فراغات.",
-   "den": "Great for printers and hand tracing. The yellow sheet tears off easily in a printer and details transfer without gaps."
+   "dar": "ممتاز للطابعات ويشتغل يدوي هم. الورقة الصفراء تنقطع بسهولة ويا الطابعة، ويطبع التفاصيل بدون فراغات.",
+   "den": "Great for printers and works by hand too. The yellow sheet tears off easily in a printer and details transfer without gaps.",
+   "variants": {
+    "label": {
+     "ar": "الكمية",
+     "en": "Quantity"
+    },
+    "groups": [
+     {
+      "ar": "الخيارات",
+      "en": "Options",
+      "items": [
+       {
+        "n": "مفرد 10 أوراق",
+        "price": 5000
+       },
+       {
+        "n": "بند 100 ورقة",
+        "price": 35000
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "id": "carbon-roll-30m",
@@ -698,6 +773,76 @@
    "den": "For brow mapping, 10 m."
   },
   {
+   "id": "ring-cups-100",
+   "cat": "pmu",
+   "img": [
+    "img/q22.jpg"
+   ],
+   "price": null,
+   "ar": "كب محبس — 100 قطعة",
+   "en": "Ring ink cups, 100 pcs",
+   "dar": "كب يلبس بالإصبع حتى يبقى الحبر قريب منك أثناء العمل. الباكيت 100 قطعة، ومتوفر بعدة أنواع.",
+   "den": "Finger-worn ink cups that keep pigment within reach while you work. Pack of 100, in several styles.",
+   "unit": {
+    "ar": "باكيت",
+    "en": "pack",
+    "note_ar": "الباكيت 100 قطعة",
+    "note_en": "Pack of 100"
+   },
+   "variants": {
+    "label": {
+     "ar": "النوع",
+     "en": "Type"
+    },
+    "groups": [
+     {
+      "ar": "الخيارات",
+      "en": "Options",
+      "items": [
+       {
+        "n": "صغير",
+        "price": 3000
+       },
+       {
+        "n": "عميق",
+        "price": 3000
+       },
+       {
+        "n": "مع غطاء",
+        "price": 3000
+       },
+       {
+        "n": "مع إسفنج",
+        "price": 10000
+       },
+       {
+        "n": "رموش",
+        "price": 3000
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "brow-shield-100",
+   "cat": "pmu",
+   "img": [
+    "img/q28.jpg"
+   ],
+   "price": 10000,
+   "ar": "مظلة حاجب لاصقة — 100 قطعة",
+   "en": "Adhesive brow shields, 100 pcs",
+   "dar": "تستخدم بعد تاتو الحاجب حتى ما يوصل الماي للحاجب.",
+   "den": "Used after a brow tattoo to keep water off the brows.",
+   "unit": {
+    "ar": "باكيت",
+    "en": "pack",
+    "note_ar": "الباكيت 100 قطعة",
+    "note_en": "Pack of 100"
+   }
+  },
+  {
    "id": "healing-ointment",
    "cat": "aftercare",
    "img": [
@@ -857,6 +1002,48 @@
    "den": "For practising lip blush, nose piercing and injections."
   },
   {
+   "id": "practice-skins-pmu",
+   "cat": "training",
+   "img": [
+    "img/q23.jpg"
+   ],
+   "price": null,
+   "ar": "جلد تدريب حاجب ووجه ومايكرو",
+   "en": "Brow, face & microblading practice skins",
+   "dar": "جلود صناعية للتدريب على التاتو التجميلي: جلد الحاجب بيه 4 عيون بكل جهة، ووجه كامل بأنف وشفايف، وجلد مايكرو مرسوم عليه أشكال الحواجب للتدريب على الشعرة.",
+   "den": "Synthetic skins for PMU practice: a brow sheet with four pairs of eyes, a full face with nose and lips, and a microblading sheet printed with brow outlines for hair strokes.",
+   "unit": {
+    "ar": "قطعة",
+    "en": "piece"
+   },
+   "variants": {
+    "label": {
+     "ar": "النوع",
+     "en": "Type"
+    },
+    "groups": [
+     {
+      "ar": "الخيارات",
+      "en": "Options",
+      "items": [
+       {
+        "n": "جلد حاجب",
+        "price": 4000
+       },
+       {
+        "n": "وجه تدريب",
+        "price": 3000
+       },
+       {
+        "n": "جلد مايكرو",
+        "price": 3000
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
    "id": "cartridge-washer",
    "cat": "studio",
    "img": [
@@ -1012,6 +1199,67 @@
        "ذهبي للأذن",
        "فضي للأذن",
        "فضي للأنف"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "medical-ear-studs",
+   "cat": "studio",
+   "img": [
+    "img/q24.jpg"
+   ],
+   "price": 10000,
+   "ar": "ترجي أذن طبي — طبقة",
+   "en": "Medical ear-piercing studs, sheet",
+   "dar": "ترجي طبي أصلي ما يسبب التهاب، يستخدم لثقب الأذن بجهاز الثقب. السعر للطبقة.",
+   "den": "Genuine medical studs that don't cause irritation, for ear piercing with a piercing gun. Price per sheet.",
+   "unit": {
+    "ar": "طبقة",
+    "en": "sheet"
+   },
+   "variants": {
+    "label": {
+     "ar": "اللون",
+     "en": "Colour"
+    },
+    "groups": [
+     {
+      "ar": "الخيارات",
+      "en": "Options",
+      "items": [
+       "ذهبي",
+       "فضي"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "cartridge-rinser",
+   "cat": "studio",
+   "img": [
+    "img/q26.jpg",
+    "img/q27.jpg"
+   ],
+   "price": 120000,
+   "ar": "شاطفة كاترج",
+   "en": "Cartridge needle rinser",
+   "dar": "تنظف الإبرة أثناء العمل لما تشتغل بأكثر من لون بنفس الوشمة.",
+   "den": "Cleans the needle mid-session when you switch between colours in the same tattoo.",
+   "variants": {
+    "label": {
+     "ar": "اللون",
+     "en": "Colour"
+    },
+    "groups": [
+     {
+      "ar": "الخيارات",
+      "en": "Options",
+      "items": [
+       "أسود",
+       "بنفسجي"
       ]
      }
     ]
