@@ -268,10 +268,6 @@
    "en": "Dynamic black inks, 8 oz",
    "dar": "أحبار شركة داينمك الأمريكية، الاختيار الأول والأقوى لكثير من محترفين الوشم حول العالم للحصول على سواد فاحم ودرجة ثبات عالية.\n• بلاك: الحبر الأساسي المتعدد الاستخدامات، ممتاز للخطوط والتظليل، ينطي أسود طبيعي وقوي ومناسب لغالبية الأعمال.\n• تربل بلاك: التركيز الأقوى، نسبة الصبغة السوداء مضاعفة ثلاث مرات، مخصص للتحشية والملء الغامق.\n• يونين بلاك: يعطي سواد ناعم ومتجانس جداً، مثالي للتظليل والدمج.\n• كانكا بلاك: إصدار خاص بالفنان العالمي Ganga، مثالي للبورتريه والتظليل الناعم والواقعي (بلاك آند گري).\n• هارد لاين: مصمم للخطوط العريضة والبارزة، بثبات يدوم طويلاً بدون ما ينتشر تحت الجلد.\n• بلاك أوت: للتغطية الشديدة والملء الكامل، سواد متماسك من ضربة وحدة.\n• كوفر أب (Mr. Reyes): حبر تغطية تخصصي بالتعاون ويا الفنان Mr. Reyes، لتغطية الوشوم القديمة وتعديلها.",
    "den": "Dynamic Color Co. inks from the USA — the first choice of many tattoo pros worldwide for deep black and strong staying power.\n• Black: the versatile essential, great for lining and shading with a natural, strong black.\n• Triple Black: the strongest concentration, triple the black pigment, for dark fills and packing.\n• Union Black: a smooth, very even black, ideal for shading and blending.\n• Ganga Black: signature ink of artist Ganga, ideal for portraits and smooth realistic black & grey.\n• Hard Line: made for bold outlines that hold for years without blowing out.\n• Blackout: for heavy coverage and full fills — solid black in one pass.\n• Mr. Reyes Cover-Up Black: a specialist cover-up ink made with artist Mr. Reyes for covering and reworking old tattoos.",
-   "sizes": {
-    "ar": "Black للخط والتظليل — Triple Black للتحشية الغامقة — Union Black للتظليل والدمج — Ganga Black للبورتريه والأسود والرمادي — Hard Line للخطوط العريضة — BLK Out للتغطية والملء الكامل — Mr. Reyes Cover-Up لتغطية الوشوم القديمة",
-    "en": "Black for lining and shading — Triple Black for dark fills — Union Black for smooth blending — Ganga Black for portraits and black & grey — Hard Line for bold outlines — BLK Out for full solid fills — Mr. Reyes Cover-Up for covering old tattoos"
-   },
    "msg": {
     "ar": "حبر داينمك",
     "en": "Dynamic ink"
@@ -294,35 +290,74 @@
       "items": [
        {
         "n": "بلاك 8 أونصة",
-        "price": 65000
+        "price": 65000,
+        "img": "img/q33.jpg",
+        "d": {
+         "ar": "بلاك: الحبر الأساسي المتعدد الاستخدامات، ممتاز للخطوط والتظليل، ينطي أسود طبيعي وقوي ومناسب لغالبية الأعمال.",
+         "en": "Black: the versatile essential, great for lining and shading with a natural, strong black."
+        }
        },
        {
         "n": "تربل بلاك 8 أونصة",
-        "price": 75000
+        "price": 75000,
+        "img": "img/q34.jpg",
+        "d": {
+         "ar": "تربل بلاك: التركيز الأقوى، نسبة الصبغة السوداء مضاعفة ثلاث مرات، مخصص للتحشية والملء الغامق.",
+         "en": "Triple Black: the strongest concentration, triple the black pigment, for dark fills and packing."
+        }
        },
        {
         "n": "يونين بلاك 8 أونصة",
-        "price": 75000
+        "price": 75000,
+        "img": "img/q31.jpg",
+        "d": {
+         "ar": "يونين بلاك: يعطي سواد ناعم ومتجانس جداً، مثالي للتظليل والدمج.",
+         "en": "Union Black: a smooth, very even black, ideal for shading and blending."
+        }
        },
        {
         "n": "كانكا بلاك 8 أونصة",
-        "price": 80000
+        "price": 80000,
+        "img": "img/q42.jpg",
+        "d": {
+         "ar": "كانكا بلاك: إصدار خاص بالفنان العالمي Ganga، مثالي للبورتريه والتظليل الناعم والواقعي (بلاك آند گري).",
+         "en": "Ganga Black: signature ink of artist Ganga, ideal for portraits and smooth realistic black & grey."
+        }
        },
        {
         "n": "بلاك أوت 8 أونصة",
-        "price": 85000
+        "price": 85000,
+        "img": "img/q35.jpg",
+        "d": {
+         "ar": "بلاك أوت: للتغطية الشديدة والملء الكامل، سواد متماسك من ضربة وحدة.",
+         "en": "Blackout: for heavy coverage and full fills — solid black in one pass."
+        }
        },
        {
         "n": "هارد لاين 8 أونصة",
-        "price": 85000
+        "price": 85000,
+        "img": "img/q36.jpg",
+        "d": {
+         "ar": "هارد لاين: مصمم للخطوط العريضة والبارزة، بثبات يدوم طويلاً بدون ما ينتشر تحت الجلد.",
+         "en": "Hard Line: made for bold outlines that hold for years without blowing out."
+        }
        },
        {
         "n": "كوفر أب 8 أونصة",
-        "price": 85000
+        "price": 85000,
+        "img": "img/q32.jpg",
+        "d": {
+         "ar": "كوفر أب (Mr. Reyes): حبر تغطية تخصصي بالتعاون ويا الفنان Mr. Reyes، لتغطية الوشوم القديمة وتعديلها.",
+         "en": "Mr. Reyes Cover-Up Black: a specialist cover-up ink made with artist Mr. Reyes for covering and reworking old tattoos."
+        }
        }
       ]
      }
     ]
+   },
+   "intro": {
+    "ar": "أحبار شركة داينمك الأمريكية، الاختيار الأول والأقوى لكثير من محترفين الوشم حول العالم للحصول على سواد فاحم ودرجة ثبات عالية.",
+    "en": "Dynamic Color Co. inks from the USA — the first choice of many tattoo pros worldwide for deep black and strong staying power."
    }
   },
   {
@@ -461,19 +496,35 @@
       "items": [
        {
         "n": "وايت 8 أونصة",
-        "price": 65000
+        "price": 65000,
+        "d": {
+         "ar": "وايت: للإضاءات وتفتيح الألوان والخلط.",
+         "en": "White: for highlights, lightening and mixing."
+        }
        },
        {
         "n": "تربل وايت 8 أونصة",
-        "price": 75000
+        "price": 75000,
+        "d": {
+         "ar": "تربل وايت: أكثف وأنصع.",
+         "en": "Triple White: denser and brighter."
+        }
        },
        {
         "n": "هيفي وايت 8 أونصة",
-        "price": 95000
+        "price": 95000,
+        "d": {
+         "ar": "هيفي وايت: الأثقل، لإضاءات قوية وواضحة.",
+         "en": "Heavy White: the heaviest, for strong bold highlights."
+        }
        }
       ]
      }
     ]
+   },
+   "intro": {
+    "ar": "أبيض داينمك الأمريكي.",
+    "en": "Dynamic American white."
    }
   },
   {
@@ -806,11 +857,19 @@
       "items": [
        {
         "n": "ستينسل ماجيك 8 أونصة",
-        "price": 50000
+        "price": 50000,
+        "d": {
+         "ar": "ستينسل ماجيك: مادة طبع الرسمة، تثبيت قوي ويا ريحة الستوديو القديمة.",
+         "en": "Stencil Magic: stencil transfer with a strong hold and that old-parlour scent."
+        }
        },
        {
         "n": "بلاك ماجيك 8 أونصة",
-        "price": 55000
+        "price": 55000,
+        "d": {
+         "ar": "بلاك ماجيك: برايمر يخلي الرسمة تثبت أقوى وتدوم طول الشغل.",
+         "en": "Black Magic: a stencil primer that makes the stencil stick harder and last the whole session."
+        }
        }
       ]
      }

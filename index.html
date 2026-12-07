@@ -351,15 +351,18 @@ function renderGrid(){
     return `<article class="card"><button class="ph" type="button" data-v="${esc(p.id)}" aria-label="${esc(p[L])}"><img src="${esc(p.img[0])}" alt="${esc(p[L])}" loading="lazy" width="900" height="900">${p.badge?`<span class="badge">${t.offer}</span>`:''}</button><div class="body"><span class="cat">${esc(cn)}</span><h3>${esc(p[L])}</h3><p>${esc(L==='ar'?p.dar:p.den)}</p>${priceHtml(p)}<div class="row"><button class="btn pri" type="button" ${p.variants?`data-v="${esc(p.id)}"`:`data-a="${esc(p.id)}"`}>${p.variants?pickTxt(p):t.add}</button><button class="btn more" type="button" data-v="${esc(p.id)}">${t.details}</button></div></div></article>`;
   }).join(''):`<div class="empty">${t.none}</div>`;
 }
-let qvState={id:null,n:1,img:0};
+let qvState={id:null,n:1,img:0,v:''};
 function openQV(id){
-  const p=P(id);if(!p)return;qvState={id,n:1,img:0};drawQV();$('qv').showModal();
+  const p=P(id);if(!p)return;qvState={id,n:1,img:0,v:''};drawQV();$('qv').showModal();
 }
+function qvDesc(p){const it=qvState.v&&vItems(p).find(i=>i.n===qvState.v);if(it&&it.d)return (p.intro?p.intro[L]+'\n\n':'')+it.d[L];return L==='ar'?p.dar:p.den}
+function qvPrice(p){const it=qvState.v&&vItems(p).find(i=>i.n===qvState.v);return it&&it.price?priceHtml({...p,price:it.price,variants:null}):priceHtml(p)}
+function qvPick(v){const p=P(qvState.id);qvState.v=v;const it=vItems(p).find(i=>i.n===v);if(it&&it.img){const k=p.img.indexOf(it.img);if(k>=0)qvState.img=k}drawQV()}
 function drawQV(){
   const p=P(qvState.id),t=T[L];
   $('qvBody').innerHTML=`<div class="gal"><img src="${esc(p.img[qvState.img])}" alt="${esc(p[L])}">${p.img.length>1?`<div class="thumbs">${p.img.map((s,i)=>`<button type="button" data-i="${i}" aria-current="${i===qvState.img}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>`:''}</div>
-  <div class="qinfo"><span class="cat">${esc(D.categories.find(c=>c.id===p.cat)?.[L]||'')}</span><h3>${esc(p[L])}</h3>${priceHtml(p)}<p>${esc(L==='ar'?p.dar:p.den)}</p>${p.unit?`<span class="unit">${esc(p.unit['note_'+L]||'')}</span>`:''}${p.sizes?`<div class="sizes"><b>${t.sizes}</b>${esc(p.sizes[L])}</div>`:''}
-  ${p.variants?`<label class="vlab">${esc(p.variants.label[L])}<select class="vsel" id="qvVar"><option value="">${pickTxt(p)}</option>${p.variants.groups.map(g=>`<optgroup label="${esc(g[L])}">${g.items.map(vI).map(i=>`<option value="${esc(i.n)}">${esc(i.n)}${i.price?' — '+fmt(i.price)+' '+t.iqd:''}</option>`).join('')}</optgroup>`).join('')}</select></label>`:`<input class="note-in" id="qvNote" placeholder="${esc(t.note)}">`}
+  <div class="qinfo"><span class="cat">${esc(D.categories.find(c=>c.id===p.cat)?.[L]||'')}</span><h3>${esc(p[L])}</h3>${qvPrice(p)}<p>${esc(qvDesc(p))}</p>${p.unit?`<span class="unit">${esc(p.unit['note_'+L]||'')}</span>`:''}${p.sizes?`<div class="sizes"><b>${t.sizes}</b>${esc(p.sizes[L])}</div>`:''}
+  ${p.variants?`<label class="vlab">${esc(p.variants.label[L])}<select class="vsel" id="qvVar"><option value="">${pickTxt(p)}</option>${p.variants.groups.map(g=>`<optgroup label="${esc(g[L])}">${g.items.map(vI).map(i=>`<option value="${esc(i.n)}"${i.n===qvState.v?' selected':''}>${esc(i.n)}${i.price?' — '+fmt(i.price)+' '+t.iqd:''}</option>`).join('')}</optgroup>`).join('')}</select></label>`:`<input class="note-in" id="qvNote" placeholder="${esc(t.note)}">`}
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty" aria-label="${t.qty}"><button type="button" data-q="-1">−</button><span id="qvN">${qvState.n}</span><button type="button" data-q="1">+</button></div><button class="btn pri" type="button" id="qvAdd" style="flex:1">${t.add}</button></div></div>`;
 }
 function add(id,n=1,note=''){
@@ -409,13 +412,14 @@ $('q').addEventListener('input',renderGrid);
 $('grid').addEventListener('click',e=>{const a=e.target.closest('[data-a]'),v=e.target.closest('[data-v]');if(a)add(a.dataset.a);else if(v)openQV(v.dataset.v)});
 $('qv').addEventListener('click',e=>{
   if(e.target===$('qv')||e.target.closest('[data-close]')){$('qv').close();return}
-  const th=e.target.closest('[data-i]');if(th){qvState.img=+th.dataset.i;drawQV();return}
+  const th=e.target.closest('[data-i]');if(th){const p=P(qvState.id);qvState.img=+th.dataset.i;const it=p.variants&&vItems(p).find(i=>i.img===p.img[qvState.img]);if(it)qvState.v=it.n;drawQV();return}
   const q=e.target.closest('[data-q]');if(q){qvState.n=Math.max(1,qvState.n+ +q.dataset.q);$('qvN').textContent=qvState.n;return}
   if(e.target.id==='qvAdd'){
     const vs=$('qvVar');if(vs&&!vs.value){vs.focus();toast(pickTxt(P(qvState.id))+(L==='ar'?' أول':' first'));return}
     add(qvState.id,qvState.n,vs?vs.value:($('qvNote')?.value.trim()||''));
-    if(vs){vs.value='';qvState.n=1;$('qvN').textContent=1}else $('qv').close()}
+    if(vs){qvState.n=1;$('qvN').textContent=1}else $('qv').close()}
 });
+$('qv').addEventListener('change',e=>{if(e.target.id==='qvVar')qvPick(e.target.value)});
 $('cartBtn').addEventListener('click',()=>openCart(true));
 $('dclose').addEventListener('click',()=>openCart(false));
 $('scrim').addEventListener('click',()=>openCart(false));
