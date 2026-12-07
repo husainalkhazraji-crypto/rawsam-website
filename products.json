@@ -255,17 +255,74 @@
    "id": "dynamic-black",
    "cat": "inks",
    "img": [
-    "img/p04.jpg",
-    "img/p05.jpg"
+    "img/q42.jpg",
+    "img/q33.jpg",
+    "img/q34.jpg",
+    "img/q31.jpg",
+    "img/q35.jpg",
+    "img/q36.jpg",
+    "img/q32.jpg"
    ],
    "price": null,
-   "ar": "أحبار داينمك السوداء",
-   "en": "Dynamic black inks",
-   "dar": "حبر أمريكي أصلي، اختيار كثير من المحترفين لسواد فاحم وثبات عالي. سبعة أنواع حسب الشغل.",
-   "den": "Original American ink chosen by many pros for deep black and strong hold. Seven types for different work.",
+   "ar": "أحبار داينمك السوداء — 8 أونصة",
+   "en": "Dynamic black inks, 8 oz",
+   "dar": "حبر أمريكي أصلي يعتمده كثير من المحترفين، سواد فاحم وثبات عالي. سبعة أنواع حسب الشغل:\n• بلاك: الأسود الكلاسيكي للخط والتظليل.\n• تربل بلاك: أثقل وأكثف، للتعبئة والبلاك وورك.\n• يونين بلاك: أسود غامق للخط والتظليل ويتخفف زين للرمادي.\n• بلاك أوت: للتعبئة الكاملة بالأسود الصافي.\n• هارد لاين: مخصص للخط، يطلع خطوط حادة وواضحة.\n• كانكا بلاك: أسود عميق للخط والتظليل.\n• كوفر أب (Mr. Reyes): كثيف جداً، لتغطية الوشوم القديمة.",
+   "den": "Original American ink trusted by many pros for deep, lasting black. Seven types for different work:\n• Black: the classic for lining and shading.\n• Triple Black: thicker and denser, for fills and blackwork.\n• Union Black: dark black for lining and shading, dilutes well for greywash.\n• Blackout: for solid full-black fills.\n• Hard Line: made for lining, crisp sharp lines.\n• Ganga Black: deep black for lining and shading.\n• Cover-Up (Mr. Reyes): very dense, for covering old tattoos.",
    "sizes": {
     "ar": "Black للخط والتظليل — Triple Black للتحشية الغامقة — Union Black للتظليل والدمج — Ganga Black للبورتريه والأسود والرمادي — Hard Line للخطوط العريضة — BLK Out للتغطية والملء الكامل — Mr. Reyes Cover-Up لتغطية الوشوم القديمة",
     "en": "Black for lining and shading — Triple Black for dark fills — Union Black for smooth blending — Ganga Black for portraits and black & grey — Hard Line for bold outlines — BLK Out for full solid fills — Mr. Reyes Cover-Up for covering old tattoos"
+   },
+   "msg": {
+    "ar": "حبر داينمك",
+    "en": "Dynamic ink"
+   },
+   "unit": {
+    "ar": "علبة",
+    "en": "bottle",
+    "note_ar": "العلبة 8 أونصة (240 مل)",
+    "note_en": "8 oz (240 ml) bottle"
+   },
+   "variants": {
+    "label": {
+     "ar": "النوع",
+     "en": "Type"
+    },
+    "groups": [
+     {
+      "ar": "الأنواع",
+      "en": "Types",
+      "items": [
+       {
+        "n": "بلاك 8 أونصة",
+        "price": 65000
+       },
+       {
+        "n": "تربل بلاك 8 أونصة",
+        "price": 75000
+       },
+       {
+        "n": "يونين بلاك 8 أونصة",
+        "price": 75000
+       },
+       {
+        "n": "كانكا بلاك 8 أونصة",
+        "price": 80000
+       },
+       {
+        "n": "بلاك أوت 8 أونصة",
+        "price": 85000
+       },
+       {
+        "n": "هارد لاين 8 أونصة",
+        "price": 85000
+       },
+       {
+        "n": "كوفر أب 8 أونصة",
+        "price": 85000
+       }
+      ]
+     }
+    ]
    }
   },
   {
@@ -369,6 +426,71 @@
    "en": "Eternal 12-colour set, 1 oz",
    "dar": "سيت أحبار إتيرنال الأمريكية الأصلية، 12 لون بحجم 1 أونصة.",
    "den": "Original Eternal Ink set — 12 colours, 1 oz each."
+  },
+  {
+   "id": "dynamic-white",
+   "cat": "inks",
+   "img": [
+    "img/q40.jpg",
+    "img/q39.jpg"
+   ],
+   "price": null,
+   "ar": "أحبار داينمك البيضاء — 8 أونصة",
+   "en": "Dynamic white inks, 8 oz",
+   "dar": "أبيض داينمك الأمريكي بثلاث أنواع:\n• وايت: للإضاءات وتفتيح الألوان والخلط.\n• تربل وايت: أكثف وأنصع.\n• هيفي وايت: الأثقل، لإضاءات قوية وواضحة.",
+   "den": "Dynamic American white in three types:\n• White: for highlights, lightening and mixing.\n• Triple White: denser and brighter.\n• Heavy White: the heaviest, for strong bold highlights.",
+   "msg": {
+    "ar": "حبر داينمك",
+    "en": "Dynamic ink"
+   },
+   "unit": {
+    "ar": "علبة",
+    "en": "bottle",
+    "note_ar": "العلبة 8 أونصة (240 مل)",
+    "note_en": "8 oz (240 ml) bottle"
+   },
+   "variants": {
+    "label": {
+     "ar": "النوع",
+     "en": "Type"
+    },
+    "groups": [
+     {
+      "ar": "الأنواع",
+      "en": "Types",
+      "items": [
+       {
+        "n": "وايت 8 أونصة",
+        "price": 65000
+       },
+       {
+        "n": "تربل وايت 8 أونصة",
+        "price": 75000
+       },
+       {
+        "n": "هيفي وايت 8 أونصة",
+        "price": 95000
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "dynamic-bombshell",
+   "cat": "inks",
+   "img": [
+    "img/q41.jpg"
+   ],
+   "price": 25000,
+   "ar": "داينمك بلاتينيوم أسود بومبشيل — 1 أونصة",
+   "en": "Dynamic Platinum Bombshell black, 1 oz",
+   "dar": "أسود من خط داينمك بلاتينيوم، علبة صغيرة 1 أونصة (30 مل).",
+   "den": "Black from the Dynamic Platinum line, 1 oz (30 ml) bottle.",
+   "unit": {
+    "ar": "علبة",
+    "en": "bottle"
+   }
   },
   {
    "id": "rca-battery",
@@ -634,6 +756,65 @@
     "en": "pack",
     "note_ar": "البند 100 ورقة",
     "note_en": "Pack of 100 sheets"
+   }
+  },
+  {
+   "id": "dynamic-carbon-100",
+   "cat": "stencil",
+   "img": [
+    "img/q37.jpg"
+   ],
+   "price": 75000,
+   "ar": "بند كاربون داينمك Stencil Magic — 100 ورقة",
+   "en": "Dynamic Stencil Magic thermal paper, 100 sheets",
+   "dar": "كاربون حراري A4 للطابعات، يطبع الرسمة واضحة على الجسم.",
+   "den": "A4 thermal stencil paper for printers, for a clear transfer onto the skin.",
+   "unit": {
+    "ar": "بند",
+    "en": "pack",
+    "note_ar": "البند 100 ورقة",
+    "note_en": "Pack of 100 sheets"
+   }
+  },
+  {
+   "id": "dynamic-stencil-liquids",
+   "cat": "stencil",
+   "img": [
+    "img/q38.jpg",
+    "img/q37.jpg"
+   ],
+   "price": null,
+   "ar": "داينمك ستينسل ماجيك وبلاك ماجيك — 8 أونصة",
+   "en": "Dynamic Stencil Magic & Black Magic, 8 oz",
+   "dar": "• ستينسل ماجيك: مادة طبع الرسمة، تثبيت قوي ويا ريحة الستوديو القديمة.\n• بلاك ماجيك: برايمر يخلي الرسمة تثبت أقوى وتدوم طول الشغل.",
+   "den": "• Stencil Magic: stencil transfer with a strong hold and that old-parlour scent.\n• Black Magic: a stencil primer that makes the stencil stick harder and last the whole session.",
+   "unit": {
+    "ar": "علبة",
+    "en": "bottle",
+    "note_ar": "العلبة 8 أونصة (240 مل)",
+    "note_en": "8 oz (240 ml) bottle"
+   },
+   "variants": {
+    "label": {
+     "ar": "النوع",
+     "en": "Type"
+    },
+    "groups": [
+     {
+      "ar": "الأنواع",
+      "en": "Types",
+      "items": [
+       {
+        "n": "ستينسل ماجيك 8 أونصة",
+        "price": 50000
+       },
+       {
+        "n": "بلاك ماجيك 8 أونصة",
+        "price": 55000
+       }
+      ]
+     }
+    ]
    }
   },
   {
