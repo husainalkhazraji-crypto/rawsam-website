@@ -183,6 +183,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 .tel{font:800 20px Alexandria,sans-serif;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .brow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .bcard .ghost{color:var(--ink)}
+.maps{display:flex;gap:8px;flex-wrap:wrap}.maps .btn{flex:1}
 </style>
 <section class="band" id="branches">
   <div class="wrap">
@@ -196,8 +197,9 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
         <div class="brow">
           <a class="btn wa" href="https://wa.me/9647702039791" target="_blank" rel="noopener" data-t="waBtn">واتساب</a>
           <a class="btn ghost" href="tel:+9647702039791" data-t="callBtn">اتصال</a>
-          <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Al-Farhan+Mall+Karrada+Baghdad" target="_blank" rel="noopener" data-t="mapBtn">الخريطة</a>
+          <button class="btn ghost" type="button" data-map aria-expanded="false" data-t="mapBtn">الخريطة</button>
         </div>
+        <div class="maps" hidden><a class="btn ghost" href="https://maps.app.goo.gl/M3tdoq6s33DDUSCb6" target="_blank" rel="noopener">Google Maps</a><a class="btn ghost" href="https://waze.com/ul/hsvzt6sc7t" target="_blank" rel="noopener">Waze</a></div>
       </article>
       <article class="bcard">
         <h3 data-t="bM2">فرع المنصور</h3>
@@ -206,8 +208,9 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
         <div class="brow">
           <a class="btn wa" href="https://wa.me/9647730017778" target="_blank" rel="noopener" data-t="waBtn">واتساب</a>
           <a class="btn ghost" href="tel:+9647730017778" data-t="callBtn">اتصال</a>
-          <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Babylon+Mall+Mansour+Baghdad" target="_blank" rel="noopener" data-t="mapBtn">الخريطة</a>
+          <button class="btn ghost" type="button" data-map aria-expanded="false" data-t="mapBtn">الخريطة</button>
         </div>
+        <div class="maps" hidden><a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Babylon+Mall+Mansour+Baghdad" target="_blank" rel="noopener">Google Maps</a><a class="btn ghost" href="https://waze.com/ul?q=Babylon%20Mall%20Baghdad" target="_blank" rel="noopener">Waze</a></div>
       </article>
     </div>
   </div>
@@ -427,6 +430,7 @@ $('yr').textContent=new Date().getFullYear();
 apply();
 fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;apply()}).catch(()=>{$('grid').innerHTML=`<div class="load">${T[L].err}</div>`});
 }
+document.querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>{const m=b.closest('.bcard').querySelector('.maps');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden))}));
 </script>
 </body>
 </html>
