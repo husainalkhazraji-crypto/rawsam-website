@@ -9,6 +9,8 @@
 <meta property="og:description" content="مواد ومكائن الوشم ببغداد — اطلب بالواتساب، توصيل للمحافظات بـ 5 آلاف.">
 <meta property="og:image" content="img/p03.jpg">
 <meta name="theme-color" content="#4a2fd0">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +41,7 @@ a{color:inherit}img{display:block;max-width:100%}[hidden]{display:none!important
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .nav{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(5vw,16px);flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 21px Alexandria,sans-serif}
-.logo small{font:500 11px Alexandria,sans-serif;color:var(--mut);display:block;letter-spacing:.06em}
+.logo img{width:56px;height:56px;border-radius:12px;background:#fff;object-fit:contain}
 .links{display:flex;gap:2px;margin-inline-start:auto;flex-wrap:wrap}
 .links a{padding:10px 12px;border-radius:10px;text-decoration:none;font-weight:600}
 .links a:hover{background:var(--vis)}
@@ -50,7 +52,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 </style>
 <header>
   <nav class="nav">
-    <a class="logo" href="#top"><svg width="38" height="38" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="var(--vi)"/><path d="M10 26V10h9a5 5 0 0 1 0 10h-9m8 0 7 6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span data-t="brand">روسم تاتو</span><small>RAWSAM TATTOO</small></span></a>
+    <a class="logo" href="#top" aria-label="روسم تاتو — Rawsam Tattoo"><img src="img/logo-sm.png" alt="روسم تاتو" width="56" height="56"></a>
     <div class="links">
       <a href="#shop" data-t="navShop">المتجر</a>
       <a href="#brands" data-t="navBrands">الوكالات</a>
@@ -142,9 +144,10 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
 <style>
 .brands{background:#141217;color:#f2f0f8}
 .brands .sub{color:#b4afc4}
-.blist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:26px}
+.blist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:26px}
 .blist div{border:1px solid #2e2940;border-radius:16px;padding:22px 16px;text-align:center;font:800 19px Alexandria,sans-serif;letter-spacing:.02em;background:#1b1726}
 .blist small{display:block;font:500 13px "IBM Plex Sans Arabic",sans-serif;color:#a49fb5;margin-top:4px}
+.banner{width:100%;height:auto;border-radius:18px;margin-top:22px;display:block}
 .deliv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:22px}
 .deliv div{background:#211c30;border-radius:16px;padding:18px}
 .deliv b{display:block;font:700 17px Alexandria,sans-serif;color:#fff}
@@ -162,6 +165,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 9
       <div>ETERNAL<small data-t="agent">وكيل</small></div>
       <div>EVER AFTER<small data-t="agent">وكيل</small></div>
     </div>
+    <img class="banner" src="img/banner-inks.jpg" alt="أحبار Eternal و Ever After في روسم تاتو" width="1800" height="891" loading="lazy">
     <div class="deliv">
       <div><b data-t="d1">مكائن وهوكات أصلية</b><span data-t="d1p">ماركات عالمية، قطع غيار وأجهزة ليزر.</span></div>
       <div><b data-t="d2">توصيل للمحافظات بـ 5 آلاف</b><span data-t="d2p">من بغداد للبصرة للموصل — الطلب يوصلك لباب البيت.</span></div>
@@ -325,6 +329,7 @@ const fmt=n=>Number(n).toLocaleString(L==='ar'?'ar-IQ':'en-US');
 const P=id=>D.products.find(p=>p.id===id);
 const priceHtml=p=>p.price?`<span class="price">${fmt(p.price)} ${T[L].iqd}${p.unit?` <span class="unit">/ ${esc(p.unit[L])}</span>`:''}</span>`:`<span class="price q">${T[L].ask}</span>`;
 const kfmt=v=>L==='ar'?(v%1000===0?`${v/1000} ${T.ar.thousand}`:`${v.toLocaleString('en-US')} د.ع`):`${v.toLocaleString('en-US')} IQD`;
+const pickTxt=p=>{const l=p.variants.label[L];return L==='ar'?`اختار ${l}`:`Choose ${l.toLowerCase()}`};
 const delivFee=()=>{const c=CITIES[+$('cCity').value||0][0];const d=D.delivery||{};const f=d[c]??d.default;return f==null?null:f};
 function renderCats(){
   const cs=[{id:'all',ar:T.ar.all,en:T.en.all},...D.categories];
@@ -336,7 +341,7 @@ function renderGrid(){
   const list=D.products.filter(p=>(cat==='all'||p.cat===cat)&&(!q||[p.ar,p.en,p.dar,p.den,p.sizes?.ar,p.sizes?.en].join(' ').toLowerCase().includes(q)));
   $('grid').innerHTML=list.length?list.map(p=>{
     const cn=D.categories.find(c=>c.id===p.cat)?.[L]||'';
-    return `<article class="card"><button class="ph" type="button" data-v="${esc(p.id)}" aria-label="${esc(p[L])}"><img src="${esc(p.img[0])}" alt="${esc(p[L])}" loading="lazy" width="900" height="900">${p.badge?`<span class="badge">${t.offer}</span>`:''}</button><div class="body"><span class="cat">${esc(cn)}</span><h3>${esc(p[L])}</h3><p>${esc(L==='ar'?p.dar:p.den)}</p>${priceHtml(p)}<div class="row"><button class="btn pri" type="button" ${p.variants?`data-v="${esc(p.id)}"`:`data-a="${esc(p.id)}"`}>${p.variants?t.choose:t.add}</button><button class="btn more" type="button" data-v="${esc(p.id)}">${t.details}</button></div></div></article>`;
+    return `<article class="card"><button class="ph" type="button" data-v="${esc(p.id)}" aria-label="${esc(p[L])}"><img src="${esc(p.img[0])}" alt="${esc(p[L])}" loading="lazy" width="900" height="900">${p.badge?`<span class="badge">${t.offer}</span>`:''}</button><div class="body"><span class="cat">${esc(cn)}</span><h3>${esc(p[L])}</h3><p>${esc(L==='ar'?p.dar:p.den)}</p>${priceHtml(p)}<div class="row"><button class="btn pri" type="button" ${p.variants?`data-v="${esc(p.id)}"`:`data-a="${esc(p.id)}"`}>${p.variants?pickTxt(p):t.add}</button><button class="btn more" type="button" data-v="${esc(p.id)}">${t.details}</button></div></div></article>`;
   }).join(''):`<div class="empty">${t.none}</div>`;
 }
 let qvState={id:null,n:1,img:0};
@@ -347,7 +352,7 @@ function drawQV(){
   const p=P(qvState.id),t=T[L];
   $('qvBody').innerHTML=`<div class="gal"><img src="${esc(p.img[qvState.img])}" alt="${esc(p[L])}">${p.img.length>1?`<div class="thumbs">${p.img.map((s,i)=>`<button type="button" data-i="${i}" aria-current="${i===qvState.img}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>`:''}</div>
   <div class="qinfo"><span class="cat">${esc(D.categories.find(c=>c.id===p.cat)?.[L]||'')}</span><h3>${esc(p[L])}</h3>${priceHtml(p)}<p>${esc(L==='ar'?p.dar:p.den)}</p>${p.unit?`<span class="unit">${esc(p.unit['note_'+L]||'')}</span>`:''}${p.sizes?`<div class="sizes"><b>${t.sizes}</b>${esc(p.sizes[L])}</div>`:''}
-  ${p.variants?`<label class="vlab">${esc(p.variants.label[L])}<select class="vsel" id="qvVar"><option value="">${t.choose}</option>${p.variants.groups.map(g=>`<optgroup label="${esc(g[L])}">${g.items.map(s=>`<option>${esc(s)}</option>`).join('')}</optgroup>`).join('')}</select></label>`:`<input class="note-in" id="qvNote" placeholder="${esc(t.note)}">`}
+  ${p.variants?`<label class="vlab">${esc(p.variants.label[L])}<select class="vsel" id="qvVar"><option value="">${pickTxt(p)}</option>${p.variants.groups.map(g=>`<optgroup label="${esc(g[L])}">${g.items.map(s=>`<option>${esc(s)}</option>`).join('')}</optgroup>`).join('')}</select></label>`:`<input class="note-in" id="qvNote" placeholder="${esc(t.note)}">`}
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty" aria-label="${t.qty}"><button type="button" data-q="-1">−</button><span id="qvN">${qvState.n}</span><button type="button" data-q="1">+</button></div><button class="btn pri" type="button" id="qvAdd" style="flex:1">${t.add}</button></div></div>`;
 }
 function add(id,n=1,note=''){
@@ -400,7 +405,7 @@ $('qv').addEventListener('click',e=>{
   const th=e.target.closest('[data-i]');if(th){qvState.img=+th.dataset.i;drawQV();return}
   const q=e.target.closest('[data-q]');if(q){qvState.n=Math.max(1,qvState.n+ +q.dataset.q);$('qvN').textContent=qvState.n;return}
   if(e.target.id==='qvAdd'){
-    const vs=$('qvVar');if(vs&&!vs.value){vs.focus();toast(T[L].needV);return}
+    const vs=$('qvVar');if(vs&&!vs.value){vs.focus();toast(pickTxt(P(qvState.id))+(L==='ar'?' أول':' first'));return}
     add(qvState.id,qvState.n,vs?vs.value:($('qvNote')?.value.trim()||''));
     if(vs){vs.value='';qvState.n=1;$('qvN').textContent=1}else $('qv').close()}
 });

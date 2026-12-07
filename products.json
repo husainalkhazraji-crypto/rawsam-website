@@ -1,107 +1,621 @@
 {
-  "currency": "IQD",
-  "delivery": {"default": 5000},
-  "orderWhatsApp": "9647702039791",
-  "categories": [
-    {"id": "machines", "ar": "مكائن وهوكات", "en": "Machines & pens"},
-    {"id": "needles", "ar": "إبر وخراطيش", "en": "Needles & cartridges"},
-    {"id": "inks", "ar": "أحبار", "en": "Inks"},
-    {"id": "power", "ar": "باور وبطاريات", "en": "Power & batteries"},
-    {"id": "stencil", "ar": "ستنسل وكاربون", "en": "Stencil & carbon"},
-    {"id": "studio", "ar": "معدات الاستوديو", "en": "Studio gear"}
-  ],
-  "products": [
-    {
-      "id": "fk-hook-2bat", "cat": "machines", "img": ["img/p12.jpg"], "price": 120000, "badge": "offer",
-      "ar": "هوك FK شحن بطاريتين", "en": "FK wireless pen, 2 batteries",
-      "dar": "هوك شحن ويا بطاريتين، تشتغل بوحدة وتشحن الثانية. عرض خاص بـ 120 ألف.",
-      "den": "Wireless pen with two batteries — work on one while the other charges. Special offer."
+ "currency": "IQD",
+ "delivery": {
+  "default": 5000
+ },
+ "orderWhatsApp": "9647702039791",
+ "categories": [
+  {
+   "id": "machines",
+   "ar": "مكائن وهوكات",
+   "en": "Machines & pens"
+  },
+  {
+   "id": "needles",
+   "ar": "إبر وخراطيش",
+   "en": "Needles & cartridges"
+  },
+  {
+   "id": "inks",
+   "ar": "أحبار",
+   "en": "Inks"
+  },
+  {
+   "id": "power",
+   "ar": "باور وبطاريات",
+   "en": "Power & batteries"
+  },
+  {
+   "id": "stencil",
+   "ar": "ستنسل وكاربون",
+   "en": "Stencil & carbon"
+  },
+  {
+   "id": "pmu",
+   "ar": "تاتو تجميلي وحواجب",
+   "en": "PMU & brows"
+  },
+  {
+   "id": "aftercare",
+   "ar": "عناية بعد التاتو",
+   "en": "Aftercare"
+  },
+  {
+   "id": "studio",
+   "ar": "معدات الاستوديو",
+   "en": "Studio gear"
+  }
+ ],
+ "products": [
+  {
+   "id": "fk-hook-2bat",
+   "cat": "machines",
+   "img": [
+    "img/p12.jpg"
+   ],
+   "price": 120000,
+   "badge": "offer",
+   "ar": "هوك FK شحن بطاريتين",
+   "en": "FK wireless pen, 2 batteries",
+   "dar": "هوك شحن ويا بطاريتين، تشتغل بوحدة وتشحن الثانية. عرض خاص بـ 120 ألف.",
+   "den": "Wireless pen with two batteries — work on one while the other charges. Special offer."
+  },
+  {
+   "id": "hercules-hook-2bat",
+   "cat": "machines",
+   "img": [
+    "img/p03.jpg"
+   ],
+   "price": null,
+   "ar": "هوك هرقل شحن بطاريتين",
+   "en": "Hercules wireless pen, 2 batteries",
+   "dar": "من شركة هرقل، مزوّد بتقنية اختيار الستروك حتى تحدد مدى ارتداد الإبرة حسب الشغل.",
+   "den": "By Hercules, with adjustable stroke so you set the needle travel for each job."
+  },
+  {
+   "id": "tattoo-kit-2-machines",
+   "cat": "machines",
+   "img": [
+    "img/p21.jpg"
+   ],
+   "price": 75000,
+   "badge": "offer",
+   "ar": "حقيبة وشم متكاملة — 2 مكينة",
+   "en": "Complete tattoo kit — 2 machines",
+   "dar": "عرض: حقيبة تحتوي على 2 مكينة روتاري ويا ملحقاتها.",
+   "den": "Offer: a case with 2 rotary machines and their accessories."
+  },
+  {
+   "id": "hercules-needles",
+   "cat": "needles",
+   "img": [
+    "img/p06.jpg"
+   ],
+   "price": 20000,
+   "ar": "ابر هوك هرقل",
+   "en": "Hercules cartridges",
+   "msg": {
+    "ar": "ابر هرقل",
+    "en": "Hercules cartridges"
+   },
+   "unit": {
+    "ar": "باكيت",
+    "en": "pack",
+    "note_ar": "الباكيت 20 إبرة",
+    "note_en": "Pack of 20 needles"
+   },
+   "dar": "إبر هوك هرقل أصلية، حادة وما ترتج أثناء الشغل حتى يطلع الخط واضح بدون تعرجات. كل القياسات بنفس السعر: الباكيت 20 إبرة بـ 20 ألف.",
+   "den": "Original Hercules cartridges — sharp and stable for clean lines without wobble. Every size is the same price: 20,000 IQD for a pack of 20.",
+   "variants": {
+    "label": {
+     "ar": "القياس",
+     "en": "Size"
     },
-    {
-      "id": "hercules-hook-2bat", "cat": "machines", "img": ["img/p03.jpg"], "price": null,
-      "ar": "هوك هرقل شحن بطاريتين", "en": "Hercules wireless pen, 2 batteries",
-      "dar": "من شركة هرقل، مزوّد بتقنية اختيار الستروك حتى تحدد مدى ارتداد الإبرة حسب الشغل.",
-      "den": "By Hercules, with adjustable stroke so you set the needle travel for each job."
+    "groups": [
+     {
+      "ar": "خط (RL)",
+      "en": "Liner (RL)",
+      "items": [
+       "0401RL",
+       "0403RL",
+       "0805RL",
+       "0807RL",
+       "0809RL",
+       "1201RL",
+       "1203RL",
+       "1205RL",
+       "1207RL",
+       "1209RL",
+       "1211RL"
+      ]
+     },
+     {
+      "ar": "تظليل وتحشية (RM)",
+      "en": "Shader / fill (RM)",
+      "items": [
+       "1207RM",
+       "1209RM",
+       "1211RM",
+       "1213RM",
+       "1215RM",
+       "1217RM",
+       "1223RM",
+       "1225RM",
+       "1235RM",
+       "1245RM"
+      ]
+     },
+     {
+      "ar": "ماكنوم (M1)",
+      "en": "Magnum (M1)",
+      "items": [
+       "1209M1",
+       "1213M1"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "dynamic-black",
+   "cat": "inks",
+   "img": [
+    "img/p04.jpg",
+    "img/p05.jpg"
+   ],
+   "price": null,
+   "ar": "أحبار داينمك السوداء",
+   "en": "Dynamic black inks",
+   "dar": "حبر أمريكي أصلي، اختيار كثير من المحترفين لسواد فاحم وثبات عالي. سبعة أنواع حسب الشغل.",
+   "den": "Original American ink chosen by many pros for deep black and strong hold. Seven types for different work.",
+   "sizes": {
+    "ar": "Black للخط والتظليل — Triple Black للتحشية الغامقة — Union Black للتظليل والدمج — Ganga Black للبورتريه والأسود والرمادي — Hard Line للخطوط العريضة — BLK Out للتغطية والملء الكامل — Mr. Reyes Cover-Up لتغطية الوشوم القديمة",
+    "en": "Black for lining and shading — Triple Black for dark fills — Union Black for smooth blending — Ganga Black for portraits and black & grey — Hard Line for bold outlines — BLK Out for full solid fills — Mr. Reyes Cover-Up for covering old tattoos"
+   }
+  },
+  {
+   "id": "starbrite-tm",
+   "cat": "inks",
+   "img": [
+    "img/p08.jpg"
+   ],
+   "price": null,
+   "ar": "أحبار ستاربرايت TM",
+   "en": "Starbrite TM inks",
+   "dar": "أحبار ستاربرايت الأمريكية المعروفة، ألوان ثابتة وزاهية.",
+   "den": "The well-known American Starbrite colours — bright and stable."
+  },
+  {
+   "id": "rca-battery",
+   "cat": "power",
+   "img": [
+    "img/p13.jpg"
+   ],
+   "price": null,
+   "ar": "بطارية هوك RCA",
+   "en": "RCA pen battery",
+   "dar": "ويا كبسة تشغيل وإطفاء، تحوّل الهوك الكهربائي إلى شحن.",
+   "den": "With on/off switch — turns a corded pen into a wireless one."
+  },
+  {
+   "id": "clear-power",
+   "cat": "power",
+   "img": [
+    "img/p09.jpg"
+   ],
+   "price": null,
+   "ar": "باور شفاف",
+   "en": "Clear power supply",
+   "dar": "لتشغيل الهوك والكويل، شكل شفاف مميز ونوعية ممتازة.",
+   "den": "Runs pens and coil machines — distinctive clear body, solid quality."
+  },
+  {
+   "id": "air-pedal",
+   "cat": "power",
+   "img": [
+    "img/p19.jpg"
+   ],
+   "price": 15000,
+   "ar": "دواسة هوائية أصلية",
+   "en": "Original air pedal",
+   "dar": "لتشغيل أجهزة الهوك أو الكويل. تشتغل بضغط الهواء، مريحة وعملية.",
+   "den": "Runs pens or coil machines. Air-pressure operated — comfortable and practical."
+  },
+  {
+   "id": "triangle-pedal",
+   "cat": "power",
+   "img": [
+    "img/p20.jpg"
+   ],
+   "price": 10000,
+   "ar": "دواسة مثلث حديد",
+   "en": "Metal triangle pedal",
+   "dar": "لتشغيل أجهزة الهوك أو الكويل.",
+   "den": "Runs pens or coil machines.",
+   "msg": {
+    "ar": "دواسة مثلث حديد",
+    "en": "Metal triangle pedal"
+   },
+   "variants": {
+    "label": {
+     "ar": "اللون",
+     "en": "Colour"
     },
-    {
-      "id": "hercules-needles", "cat": "needles", "img": ["img/p06.jpg"], "price": 20000,
-      "ar": "ابر هوك هرقل", "en": "Hercules cartridges",
-      "msg": {"ar": "ابر هرقل", "en": "Hercules cartridges"},
-      "unit": {"ar": "باكيت", "en": "pack", "note_ar": "الباكيت 20 إبرة", "note_en": "Pack of 20 needles"},
-      "dar": "إبر هوك هرقل أصلية، حادة وما ترتج أثناء الشغل حتى يطلع الخط واضح بدون تعرجات. كل القياسات بنفس السعر: الباكيت 20 إبرة بـ 20 ألف.",
-      "den": "Original Hercules cartridges — sharp and stable for clean lines without wobble. Every size is the same price: 20,000 IQD for a pack of 20.",
-      "variants": {
-        "label": {"ar": "القياس", "en": "Size"},
-        "groups": [
-          {"ar": "خط (RL)", "en": "Liner (RL)", "items": ["0401RL", "0403RL", "0805RL", "0807RL", "0809RL", "1201RL", "1203RL", "1205RL", "1207RL", "1209RL", "1211RL"]},
-          {"ar": "تظليل وتحشية (RM)", "en": "Shader / fill (RM)", "items": ["1207RM", "1209RM", "1211RM", "1213RM", "1215RM", "1217RM", "1223RM", "1225RM", "1235RM", "1245RM"]},
-          {"ar": "ماكنوم (M1)", "en": "Magnum (M1)", "items": ["1209M1", "1213M1"]}
-        ]
-      }
+    "groups": [
+     {
+      "ar": "الألوان",
+      "en": "Colours",
+      "items": [
+       "أسود",
+       "برتقالي",
+       "وردي",
+       "أزرق",
+       "أحمر"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "steel-pedal",
+   "cat": "power",
+   "img": [
+    "img/p22.jpg"
+   ],
+   "price": 5000,
+   "ar": "دواسة ستيل",
+   "en": "Steel foot pedal",
+   "dar": "لتشغيل أجهزة الهوك أو الكويل.",
+   "den": "Runs pens or coil machines."
+  },
+  {
+   "id": "plastic-pedal",
+   "cat": "power",
+   "img": [
+    "img/p23.jpg"
+   ],
+   "price": 5000,
+   "ar": "دواسة بلاستك",
+   "en": "Plastic foot pedal",
+   "dar": "لتشغيل أجهزة الهوك أو الكويل.",
+   "den": "Runs pens or coil machines."
+  },
+  {
+   "id": "power-switch-plug",
+   "cat": "power",
+   "img": [
+    "img/p24.jpg"
+   ],
+   "price": 5000,
+   "ar": "كبسة تشغيل",
+   "en": "On/off switch plug",
+   "dar": "لتشغيل الهوك تلقائي بدون دواسة.",
+   "den": "Runs the pen continuously without a pedal.",
+   "msg": {
+    "ar": "كبسة تشغيل",
+    "en": "On/off switch plug"
+   },
+   "variants": {
+    "label": {
+     "ar": "اللون",
+     "en": "Colour"
     },
-    {
-      "id": "dynamic-black", "cat": "inks", "img": ["img/p04.jpg", "img/p05.jpg"], "price": null,
-      "ar": "أحبار داينمك السوداء", "en": "Dynamic black inks",
-      "dar": "حبر أمريكي أصلي، اختيار كثير من المحترفين لسواد فاحم وثبات عالي. سبعة أنواع حسب الشغل.",
-      "den": "Original American ink chosen by many pros for deep black and strong hold. Seven types for different work.",
-      "sizes": {
-        "ar": "Black للخط والتظليل — Triple Black للتحشية الغامقة — Union Black للتظليل والدمج — Ganga Black للبورتريه والأسود والرمادي — Hard Line للخطوط العريضة — BLK Out للتغطية والملء الكامل — Mr. Reyes Cover-Up لتغطية الوشوم القديمة",
-        "en": "Black for lining and shading — Triple Black for dark fills — Union Black for smooth blending — Ganga Black for portraits and black & grey — Hard Line for bold outlines — BLK Out for full solid fills — Mr. Reyes Cover-Up for covering old tattoos"
-      }
+    "groups": [
+     {
+      "ar": "الألوان",
+      "en": "Colours",
+      "items": [
+       "أحمر",
+       "فضي",
+       "أسود",
+       "ذهبي"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "platinum-carbon",
+   "cat": "stencil",
+   "img": [
+    "img/p01.jpg"
+   ],
+   "price": null,
+   "ar": "كاربون وشم بلاتينيوم",
+   "en": "Platinum stencil carbon",
+   "dar": "ممتاز للطابعات وللتخطيط اليدوي. الورقة الصفراء تنقطع بسهولة ويا الطابعة، ويطبع التفاصيل بدون فراغات.",
+   "den": "Great for printers and hand tracing. The yellow sheet tears off easily in a printer and details transfer without gaps."
+  },
+  {
+   "id": "carbon-roll-30m",
+   "cat": "stencil",
+   "img": [
+    "img/p14.jpg"
+   ],
+   "price": null,
+   "ar": "رولة كاربون طابعة 30 متر",
+   "en": "Printer carbon roll, 30 m",
+   "dar": "رولة كاربون للطابعات الحرارية بطول 30 متر.",
+   "den": "Thermal printer stencil roll, 30 metres long."
+  },
+  {
+   "id": "stencil-gel",
+   "cat": "stencil",
+   "img": [
+    "img/p10.jpg"
+   ],
+   "price": null,
+   "ar": "ستينسل جل — مادة طبع الرسمة",
+   "en": "Stencil transfer gel",
+   "dar": "مادة طبع الرسمة على الجسم، متوفرة بثلاث أحجام.",
+   "den": "Transfers the stencil to the skin. Available in three sizes."
+  },
+  {
+   "id": "spirit-carbon-100",
+   "cat": "stencil",
+   "img": [
+    "img/p33.jpg"
+   ],
+   "price": 25000,
+   "ar": "بند كاربون وشم Spirit — 100 ورقة",
+   "en": "Spirit stencil carbon, 100 sheets",
+   "dar": "يستخدم لنقل الرسمة على الجسم.",
+   "den": "Transfers the design onto the skin.",
+   "unit": {
+    "ar": "بند",
+    "en": "pack",
+    "note_ar": "البند 100 ورقة",
+    "note_en": "Pack of 100 sheets"
+   }
+  },
+  {
+   "id": "brow-compass-ruler",
+   "cat": "pmu",
+   "img": [
+    "img/p15.jpg"
+   ],
+   "price": 3000,
+   "ar": "مسطرة فرجال للحواجب",
+   "en": "Brow compass ruler",
+   "dar": "لقياس وتعديل ارتفاع الحاجبين.",
+   "den": "For measuring and balancing eyebrow height."
+  },
+  {
+   "id": "brow-stencils-8",
+   "cat": "pmu",
+   "img": [
+    "img/p25.jpg"
+   ],
+   "price": 5000,
+   "ar": "قوالب حاجب 8 أشكال",
+   "en": "Brow stencils, 8 shapes",
+   "dar": "لرسم الحاجب، 8 أشكال ويا مقبض.",
+   "den": "For drawing brows — 8 shapes with a handle."
+  },
+  {
+   "id": "cling-film-roll-200m",
+   "cat": "pmu",
+   "img": [
+    "img/p27.jpg"
+   ],
+   "price": 2000,
+   "ar": "رول كيس 200 متر",
+   "en": "Cling film roll, 200 m",
+   "dar": "كيس خفيف يتحط على الحاجب أو الشفة بعد كريم التخدير، ويستخدم هم لفتنك الحاجب.",
+   "den": "Thin film placed over brows or lips after numbing cream; also used for brow fitting."
+  },
+  {
+   "id": "brow-pencils-12",
+   "cat": "pmu",
+   "img": [
+    "img/p28.jpg"
+   ],
+   "price": 5000,
+   "ar": "قلم خط حاجب",
+   "en": "Brow pencils",
+   "dar": "الباكيت 12 قلم.",
+   "den": "Pack of 12 pencils.",
+   "msg": {
+    "ar": "قلم خط حاجب",
+    "en": "Brow pencils"
+   },
+   "unit": {
+    "ar": "باكيت",
+    "en": "pack",
+    "note_ar": "الباكيت 12 قلم",
+    "note_en": "Pack of 12 pencils"
+   },
+   "variants": {
+    "label": {
+     "ar": "اللون",
+     "en": "Colour"
     },
-    {
-      "id": "starbrite-tm", "cat": "inks", "img": ["img/p08.jpg"], "price": null,
-      "ar": "أحبار ستاربرايت TM", "en": "Starbrite TM inks",
-      "dar": "أحبار ستاربرايت الأمريكية المعروفة، ألوان ثابتة وزاهية.",
-      "den": "The well-known American Starbrite colours — bright and stable."
-    },
-    {
-      "id": "rca-battery", "cat": "power", "img": ["img/p13.jpg"], "price": null,
-      "ar": "بطارية هوك RCA", "en": "RCA pen battery",
-      "dar": "ويا كبسة تشغيل وإطفاء، تحوّل الهوك الكهربائي إلى شحن.",
-      "den": "With on/off switch — turns a corded pen into a wireless one."
-    },
-    {
-      "id": "clear-power", "cat": "power", "img": ["img/p09.jpg"], "price": null,
-      "ar": "باور شفاف", "en": "Clear power supply",
-      "dar": "لتشغيل الهوك والكويل، شكل شفاف مميز ونوعية ممتازة.",
-      "den": "Runs pens and coil machines — distinctive clear body, solid quality."
-    },
-    {
-      "id": "platinum-carbon", "cat": "stencil", "img": ["img/p01.jpg"], "price": null,
-      "ar": "كاربون وشم بلاتينيوم", "en": "Platinum stencil carbon",
-      "dar": "ممتاز للطابعات وللتخطيط اليدوي. الورقة الصفراء تنقطع بسهولة ويا الطابعة، ويطبع التفاصيل بدون فراغات.",
-      "den": "Great for printers and hand tracing. The yellow sheet tears off easily in a printer and details transfer without gaps."
-    },
-    {
-      "id": "carbon-roll-30m", "cat": "stencil", "img": ["img/p14.jpg"], "price": null,
-      "ar": "رولة كاربون طابعة 30 متر", "en": "Printer carbon roll, 30 m",
-      "dar": "رولة كاربون للطابعات الحرارية بطول 30 متر.",
-      "den": "Thermal printer stencil roll, 30 metres long."
-    },
-    {
-      "id": "stencil-gel", "cat": "stencil", "img": ["img/p10.jpg"], "price": null,
-      "ar": "ستينسل جل — مادة طبع الرسمة", "en": "Stencil transfer gel",
-      "dar": "مادة طبع الرسمة على الجسم، متوفرة بثلاث أحجام.",
-      "den": "Transfers the stencil to the skin. Available in three sizes."
-    },
-    {
-      "id": "cartridge-washer", "cat": "studio", "img": ["img/p02.jpg"], "price": null,
-      "ar": "جهاز شطف الكاترج", "en": "Cartridge washer",
-      "dar": "للشغل بألوان متعددة: حساس ذكي يشتغل تلقائي، تدفق ماي قابل للتعديل، يدعم أنبوب تصريف، شحن Type-C. أسود وبنفسجي.",
-      "den": "For multi-colour work: smart auto sensor, adjustable water flow, drain tube support, USB-C charging. Black or purple."
-    },
-    {
-      "id": "cpl-glasses", "cat": "studio", "img": ["img/p11.jpg"], "price": null,
-      "ar": "نظارات CPL مانعة للانعكاس", "en": "CPL anti-glare glasses",
-      "dar": "تمنع انعكاس الضوء على الجلد، والتعتيم قابل للتعديل.",
-      "den": "Cut glare on the skin, with adjustable tint."
-    },
-    {
-      "id": "alu-bed", "cat": "studio", "img": ["img/p07.jpg"], "price": null,
-      "ar": "سدية ألمنيوم متحركة", "en": "Aluminium adjustable bed",
-      "dar": "سدية متحركة من الألمنيوم، ويا إمكانية اختيار الارتفاع.",
-      "den": "Mobile aluminium client bed with adjustable height."
-    }
-  ]
+    "groups": [
+     {
+      "ar": "الألوان",
+      "en": "Colours",
+      "items": [
+       "بني فاتح",
+       "بني متوسط",
+       "بني غامق",
+       "أسود"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "led-magnifier",
+   "cat": "pmu",
+   "img": [
+    "img/p29.jpg"
+   ],
+   "price": 15000,
+   "ar": "مناظر مكبرة",
+   "en": "LED magnifier headset",
+   "dar": "مناظر مكبرة ويا ليد إنارة و5 عدسات تكبير، تستخدم للمايكرو أو لتركيب الرموش.",
+   "den": "Magnifier with LED light and 5 lenses, for microblading or lash work."
+  },
+  {
+   "id": "digital-caliper",
+   "cat": "pmu",
+   "img": [
+    "img/p30.jpg"
+   ],
+   "price": 10000,
+   "ar": "مسطرة فيرنيه إلكترونية",
+   "en": "Digital caliper",
+   "dar": "لقياس الحاجب والوجه.",
+   "den": "For measuring brows and face."
+  },
+  {
+   "id": "skin-marker-blue",
+   "cat": "pmu",
+   "img": [
+    "img/p35.jpg"
+   ],
+   "price": 2000,
+   "ar": "قلم خط أزرق",
+   "en": "Blue skin marker",
+   "dar": "قلم للخط على الجسم، معقم وما ينمسح.",
+   "den": "Sterile skin marker that doesn't rub off."
+  },
+  {
+   "id": "healing-ointment",
+   "cat": "aftercare",
+   "img": [
+    "img/p26.jpg"
+   ],
+   "price": 10000,
+   "ar": "فازلين معالج",
+   "en": "Healing ointment",
+   "dar": "للاستخدام أثناء العمل وبعده.",
+   "den": "For use during and after the session."
+  },
+  {
+   "id": "aftercare-bag-100",
+   "cat": "aftercare",
+   "img": [
+    "img/p31.jpg",
+    "img/p32.jpg"
+   ],
+   "price": 10000,
+   "ar": "أفتر تاتو كيس 100 قطعة",
+   "en": "Aftercare sachets, bag of 100",
+   "dar": "يستخدم بعد عمل التاتو أو الوشم.",
+   "den": "For use after a tattoo.",
+   "unit": {
+    "ar": "كيس",
+    "en": "bag",
+    "note_ar": "الكيس 100 قطعة",
+    "note_en": "Bag of 100"
+   }
+  },
+  {
+   "id": "aftercare-box",
+   "cat": "aftercare",
+   "img": [
+    "img/p34.jpg"
+   ],
+   "price": 15000,
+   "ar": "أفتر تاتو باكيت",
+   "en": "Aftercare box",
+   "dar": "يستخدم بعد عمل التاتو أو الوشم.",
+   "den": "For use after a tattoo.",
+   "unit": {
+    "ar": "باكيت",
+    "en": "box"
+   }
+  },
+  {
+   "id": "cartridge-washer",
+   "cat": "studio",
+   "img": [
+    "img/p02.jpg"
+   ],
+   "price": null,
+   "ar": "جهاز شطف الكاترج",
+   "en": "Cartridge washer",
+   "dar": "للشغل بألوان متعددة: حساس ذكي يشتغل تلقائي، تدفق ماي قابل للتعديل، يدعم أنبوب تصريف، شحن Type-C. أسود وبنفسجي.",
+   "den": "For multi-colour work: smart auto sensor, adjustable water flow, drain tube support, USB-C charging. Black or purple."
+  },
+  {
+   "id": "cpl-glasses",
+   "cat": "studio",
+   "img": [
+    "img/p11.jpg"
+   ],
+   "price": null,
+   "ar": "نظارات CPL مانعة للانعكاس",
+   "en": "CPL anti-glare glasses",
+   "dar": "تمنع انعكاس الضوء على الجلد، والتعتيم قابل للتعديل.",
+   "den": "Cut glare on the skin, with adjustable tint."
+  },
+  {
+   "id": "alu-bed",
+   "cat": "studio",
+   "img": [
+    "img/p07.jpg"
+   ],
+   "price": null,
+   "ar": "سدية ألمنيوم متحركة",
+   "en": "Aluminium adjustable bed",
+   "dar": "سدية متحركة من الألمنيوم، ويا إمكانية اختيار الارتفاع.",
+   "den": "Mobile aluminium client bed with adjustable height."
+  },
+  {
+   "id": "crystal-cup-holder",
+   "cat": "studio",
+   "img": [
+    "img/p16.jpg"
+   ],
+   "price": 3000,
+   "ar": "قاعدة كبات كرستال مدورة",
+   "en": "Round crystal ink-cup holder",
+   "dar": "لوضع الكبات بداخلها بشكل أنيق.",
+   "den": "Holds your ink cups neatly in place."
+  },
+  {
+   "id": "ink-mixer",
+   "cat": "studio",
+   "img": [
+    "img/p17.jpg"
+   ],
+   "price": 5000,
+   "ar": "خلاط حبر مكسر",
+   "en": "Ink mixer",
+   "dar": "لخلط الأحبار بداخل الكب بشكل متجانس.",
+   "den": "Mixes ink evenly right inside the cup."
+  },
+  {
+   "id": "blue-soap-1oz",
+   "cat": "studio",
+   "img": [
+    "img/p18.jpg"
+   ],
+   "price": 2000,
+   "ar": "بلوسوب صغير 1 أونصة",
+   "en": "Blue Soap, 1 oz",
+   "dar": "صابون نباتي للمسح والتنظيف أثناء العمل. يتخفف ويا الماي بنسبة 10% بلوسوب و90% ماي.",
+   "den": "Plant-based soap for wiping and cleaning while you work. Dilute 10% Blue Soap to 90% water."
+  },
+  {
+   "id": "ink-caps-180",
+   "cat": "studio",
+   "img": [
+    "img/p36.jpg"
+   ],
+   "price": 8000,
+   "ar": "كيس كبات حبر تركيب ملونة",
+   "en": "Coloured interlocking ink caps",
+   "dar": "الكيس 180 قطعة، تتركب ويا بعض.",
+   "den": "Bag of 180 caps that lock together.",
+   "unit": {
+    "ar": "كيس",
+    "en": "bag",
+    "note_ar": "الكيس 180 قطعة",
+    "note_en": "Bag of 180"
+   }
+  }
+ ]
 }
