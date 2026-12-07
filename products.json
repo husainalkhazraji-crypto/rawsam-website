@@ -266,8 +266,8 @@
    "price": null,
    "ar": "أحبار داينمك السوداء — 8 أونصة",
    "en": "Dynamic black inks, 8 oz",
-   "dar": "حبر أمريكي أصلي يعتمده كثير من المحترفين، سواد فاحم وثبات عالي. سبعة أنواع حسب الشغل:\n• بلاك: الأسود الكلاسيكي للخط والتظليل.\n• تربل بلاك: أثقل وأكثف، للتعبئة والبلاك وورك.\n• يونين بلاك: أسود غامق للخط والتظليل ويتخفف زين للرمادي.\n• بلاك أوت: للتعبئة الكاملة بالأسود الصافي.\n• هارد لاين: مخصص للخط، يطلع خطوط حادة وواضحة.\n• كانكا بلاك: أسود عميق للخط والتظليل.\n• كوفر أب (Mr. Reyes): كثيف جداً، لتغطية الوشوم القديمة.",
-   "den": "Original American ink trusted by many pros for deep, lasting black. Seven types for different work:\n• Black: the classic for lining and shading.\n• Triple Black: thicker and denser, for fills and blackwork.\n• Union Black: dark black for lining and shading, dilutes well for greywash.\n• Blackout: for solid full-black fills.\n• Hard Line: made for lining, crisp sharp lines.\n• Ganga Black: deep black for lining and shading.\n• Cover-Up (Mr. Reyes): very dense, for covering old tattoos.",
+   "dar": "أحبار شركة داينمك الأمريكية، الاختيار الأول والأقوى لكثير من محترفين الوشم حول العالم للحصول على سواد فاحم ودرجة ثبات عالية.\n• بلاك: الحبر الأساسي المتعدد الاستخدامات، ممتاز للخطوط والتظليل، ينطي أسود طبيعي وقوي ومناسب لغالبية الأعمال.\n• تربل بلاك: التركيز الأقوى، نسبة الصبغة السوداء مضاعفة ثلاث مرات، مخصص للتحشية والملء الغامق.\n• يونين بلاك: يعطي سواد ناعم ومتجانس جداً، مثالي للتظليل والدمج.\n• كانكا بلاك: إصدار خاص بالفنان العالمي Ganga، مثالي للبورتريه والتظليل الناعم والواقعي (بلاك آند گري).\n• هارد لاين: مصمم للخطوط العريضة والبارزة، بثبات يدوم طويلاً بدون ما ينتشر تحت الجلد.\n• بلاك أوت: للتغطية الشديدة والملء الكامل، سواد متماسك من ضربة وحدة.\n• كوفر أب (Mr. Reyes): حبر تغطية تخصصي بالتعاون ويا الفنان Mr. Reyes، لتغطية الوشوم القديمة وتعديلها.",
+   "den": "Dynamic Color Co. inks from the USA — the first choice of many tattoo pros worldwide for deep black and strong staying power.\n• Black: the versatile essential, great for lining and shading with a natural, strong black.\n• Triple Black: the strongest concentration, triple the black pigment, for dark fills and packing.\n• Union Black: a smooth, very even black, ideal for shading and blending.\n• Ganga Black: signature ink of artist Ganga, ideal for portraits and smooth realistic black & grey.\n• Hard Line: made for bold outlines that hold for years without blowing out.\n• Blackout: for heavy coverage and full fills — solid black in one pass.\n• Mr. Reyes Cover-Up Black: a specialist cover-up ink made with artist Mr. Reyes for covering and reworking old tattoos.",
    "sizes": {
     "ar": "Black للخط والتظليل — Triple Black للتحشية الغامقة — Union Black للتظليل والدمج — Ganga Black للبورتريه والأسود والرمادي — Hard Line للخطوط العريضة — BLK Out للتغطية والملء الكامل — Mr. Reyes Cover-Up لتغطية الوشوم القديمة",
     "en": "Black for lining and shading — Triple Black for dark fills — Union Black for smooth blending — Ganga Black for portraits and black & grey — Hard Line for bold outlines — BLK Out for full solid fills — Mr. Reyes Cover-Up for covering old tattoos"
@@ -1167,8 +1167,8 @@
    "price": 10000,
    "ar": "مجسم نصف رأس للتدريب",
    "en": "Half-head practice mannequin",
-   "dar": "للتدريب على تاتو الحاجب والتوريد والتنقيط وثقب الجسم.",
-   "den": "For practising brow tattoo, lip blush, eyeliner dotting and body piercing."
+   "dar": "للتدريب على تاتو الحاجب والتوريد والتنقيط والوشم وثقب الجسم والرموش وSMP.",
+   "den": "For practising brow tattoo, lip blush, dotting, tattooing, body piercing, lashes and SMP."
   },
   {
    "id": "nose-lip-practice",
@@ -1305,8 +1305,8 @@
    "price": 15000,
    "ar": "بلوسوب هرقل مكثف — 500 مل",
    "en": "Hercules blue soap concentrate, 500 ml",
-   "dar": "صابون نباتي للتنظيف والتعقيم أثناء العمل ولعمل الرغوة. يخفف بنسبة 10% صابون إلى 90% ماء.",
-   "den": "Plant-based soap for cleaning and sanitising during work and for making foam. Dilute 10% soap to 90% water.",
+   "dar": "بلوسوب مكثف من شركة هرقل، ريحة نعناع زكية وكثافة عالية جداً. يستخدم للمسح والتنظيف أثناء العمل ولعمل الرغوة. نسبة التخفيف: 10% بلوسوب إلى 90% ماي نقي.",
+   "den": "Hercules concentrated blue soap with a fresh mint scent and very high concentration. For wiping and cleaning during work and for making foam. Dilute 10% soap to 90% purified water.",
    "unit": {
     "ar": "علبة",
     "en": "bottle"
@@ -1427,8 +1427,8 @@
    "price": 120000,
    "ar": "شاطفة كاترج",
    "en": "Cartridge needle rinser",
-   "dar": "تنظف الإبرة أثناء العمل لما تشتغل بأكثر من لون بنفس الوشمة.",
-   "den": "Cleans the needle mid-session when you switch between colours in the same tattoo.",
+   "dar": "جهاز شطف الكاترج عند العمل بألوان متعددة.\n• مستشعر ذكي يشتغل تلقائي\n• تقدر تعدل قوة تدفق الماي\n• يدعم ربط أنبوب تصريف الماي\n• منفذ شحن تايب سي سريع",
+   "den": "Cartridge rinser for switching colours mid-tattoo.\n• Smart sensor, works automatically\n• Adjustable water flow\n• Supports a drain tube\n• Fast USB-C charging",
    "variants": {
     "label": {
      "ar": "اللون",
