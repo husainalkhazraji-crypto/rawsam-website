@@ -41,6 +41,11 @@
    "en": "Aftercare"
   },
   {
+   "id": "training",
+   "ar": "مستلزمات التدريب",
+   "en": "Practice & training"
+  },
+  {
    "id": "studio",
    "ar": "معدات الاستوديو",
    "en": "Studio gear"
@@ -86,9 +91,47 @@
    "den": "Offer: a case with 2 rotary machines and their accessories."
   },
   {
+   "id": "max-hook-2bat",
+   "cat": "machines",
+   "img": [
+    "img/q10.jpg"
+   ],
+   "price": 130000,
+   "ar": "هوك ماكس شحن بطاريتين",
+   "en": "Max wireless pen, 2 batteries",
+   "dar": "هوك شحن ويا بطاريتين وشاشة لاختيار الفولت.",
+   "den": "Wireless pen with two batteries and voltage display."
+  },
+  {
+   "id": "hercules-kit-offer",
+   "cat": "machines",
+   "img": [
+    "img/q15.jpg"
+   ],
+   "price": 120000,
+   "ar": "عرض هوك هرقل شحن ويا الملحقات",
+   "en": "Hercules wireless pen offer kit",
+   "dar": "هوك هرقل شحن ويا البطارية والإبر والأحبار والملحقات.",
+   "den": "Hercules wireless pen with battery, cartridges, inks and accessories.",
+   "badge": "offer"
+  },
+  {
+   "id": "hercules-pen-power-pedal",
+   "cat": "machines",
+   "img": [
+    "img/q16.jpg"
+   ],
+   "price": 85000,
+   "ar": "هوك هرقل ويا باور ودواسة",
+   "en": "Hercules pen with power supply and pedal",
+   "dar": "هوك هرقل ويا باور هرقل ودواسة.",
+   "den": "Hercules pen with Hercules power supply and foot pedal."
+  },
+  {
    "id": "hercules-needles",
    "cat": "needles",
    "img": [
+    "img/q14.jpg",
     "img/p06.jpg"
    ],
    "price": 20000,
@@ -184,6 +227,96 @@
    "en": "Starbrite TM inks",
    "dar": "أحبار ستاربرايت الأمريكية المعروفة، ألوان ثابتة وزاهية.",
    "den": "The well-known American Starbrite colours — bright and stable."
+  },
+  {
+   "id": "hercules-smp-ink",
+   "cat": "inks",
+   "img": [
+    "img/q08.jpg"
+   ],
+   "price": 40000,
+   "ar": "حبر SMP لتنقيط الرأس — هرقل",
+   "en": "Hercules SMP scalp ink",
+   "dar": "حجم 10 مل. يتخفف كل 1 مل ويا 10 مل مكسر، أو حسب لون البشرة.",
+   "den": "10 ml. Dilute 1 ml with 10 ml mixer, or to suit the skin tone."
+  },
+  {
+   "id": "allegory-ink",
+   "cat": "inks",
+   "img": [
+    "img/q09.jpg"
+   ],
+   "price": null,
+   "ar": "حبر أليگوري",
+   "en": "Allegory ink",
+   "dar": "حبر أمريكي للخط والتظليل، بلاك وألترا بلاك وأبيض.",
+   "den": "American lining and shading ink — Black, Ultra Black and White.",
+   "msg": {
+    "ar": "حبر اليگوري",
+    "en": "Allegory ink"
+   },
+   "variants": {
+    "label": {
+     "ar": "النوع والحجم",
+     "en": "Type & size"
+    },
+    "groups": [
+     {
+      "ar": "بلاك",
+      "en": "Black",
+      "items": [
+       {
+        "n": "بلاك 1 أونصة",
+        "price": 25000
+       },
+       {
+        "n": "بلاك 8 أونصة",
+        "price": 65000
+       }
+      ]
+     },
+     {
+      "ar": "ألترا بلاك",
+      "en": "Ultra Black",
+      "items": [
+       {
+        "n": "ألترا بلاك 1 أونصة",
+        "price": 25000
+       },
+       {
+        "n": "ألترا بلاك 8 أونصة",
+        "price": 65000
+       }
+      ]
+     },
+     {
+      "ar": "أبيض",
+      "en": "White",
+      "items": [
+       {
+        "n": "أبيض 1 أونصة",
+        "price": 25000
+       },
+       {
+        "n": "أبيض 4 أونصة",
+        "price": 55000
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "eternal-set-12",
+   "cat": "inks",
+   "img": [
+    "img/q12.jpg"
+   ],
+   "price": 220000,
+   "ar": "سيت إتيرنال 12 لون — 1 أونصة",
+   "en": "Eternal 12-colour set, 1 oz",
+   "dar": "سيت أحبار إتيرنال الأمريكية الأصلية، 12 لون بحجم 1 أونصة.",
+   "den": "Original Eternal Ink set — 12 colours, 1 oz each."
   },
   {
    "id": "rca-battery",
@@ -313,6 +446,18 @@
      }
     ]
    }
+  },
+  {
+   "id": "hercules-wireless-battery",
+   "cat": "power",
+   "img": [
+    "img/q17.jpg"
+   ],
+   "price": 65000,
+   "ar": "بطارية هوك هرقل",
+   "en": "Hercules wireless battery",
+   "dar": "تحوّل أي جهاز هوك إلى شحن وايرلس. نوعية ممتازة وتدوم لحد 6 ساعات شغل متواصل.",
+   "den": "Turns any pen wireless. Excellent quality, up to 6 hours of continuous work."
   },
   {
    "id": "platinum-carbon",
@@ -481,6 +626,30 @@
    "den": "Sterile skin marker that doesn't rub off."
   },
   {
+   "id": "steel-brow-compass",
+   "cat": "pmu",
+   "img": [
+    "img/q03.jpg"
+   ],
+   "price": 10000,
+   "ar": "فرجال قياس ستيل",
+   "en": "Steel brow compass",
+   "dar": "فرجال ستيل لقياس الحاجب.",
+   "den": "Steel compass for brow measuring."
+  },
+  {
+   "id": "mapping-string",
+   "cat": "pmu",
+   "img": [
+    "img/q04.jpg"
+   ],
+   "price": 3000,
+   "ar": "خيط حاجب",
+   "en": "Brow mapping string",
+   "dar": "لخط الحاجب، طول 10 متر.",
+   "den": "For brow mapping, 10 m."
+  },
+  {
    "id": "healing-ointment",
    "cat": "aftercare",
    "img": [
@@ -526,6 +695,94 @@
     "ar": "باكيت",
     "en": "box"
    }
+  },
+  {
+   "id": "aftercare-tins-24",
+   "cat": "aftercare",
+   "img": [
+    "img/q02.jpg"
+   ],
+   "price": 35000,
+   "ar": "أفتر تاتو علبة — 24 قطعة",
+   "en": "Aftercare tins, box of 24",
+   "dar": "كريم عناية بعد التاتو، الباكيت يحتوي 24 علبة.",
+   "den": "Tattoo aftercare ointment, box of 24 tins.",
+   "unit": {
+    "ar": "باكيت",
+    "en": "box",
+    "note_ar": "الباكيت 24 علبة",
+    "note_en": "Box of 24 tins"
+   }
+  },
+  {
+   "id": "practice-skin",
+   "cat": "training",
+   "img": [
+    "img/q06.jpg"
+   ],
+   "price": null,
+   "ar": "جلد تدريب",
+   "en": "Practice skin",
+   "dar": "جلد صناعي للتدريب على التاتو، بعدة قياسات.",
+   "den": "Synthetic practice skin in several sizes.",
+   "msg": {
+    "ar": "جلد تدريب",
+    "en": "Practice skin"
+   },
+   "variants": {
+    "label": {
+     "ar": "القياس",
+     "en": "Size"
+    },
+    "groups": [
+     {
+      "ar": "القياسات",
+      "en": "Sizes",
+      "items": [
+       {
+        "n": "40×30 ثخن 3mm",
+        "price": 10000
+       },
+       {
+        "n": "20×30 ثخن 3mm",
+        "price": 5000
+       },
+       {
+        "n": "20×30 ثخن 1.2mm",
+        "price": 3000
+       },
+       {
+        "n": "20×15 ثخن 1.2mm",
+        "price": 2000
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "lip-practice",
+   "cat": "training",
+   "img": [
+    "img/q13.jpg"
+   ],
+   "price": 5000,
+   "ar": "مجسم شفة جلاتين",
+   "en": "Silicone lip practice model",
+   "dar": "للتدريب على التوريد أو الحقن.",
+   "den": "For practising lip blush or filler."
+  },
+  {
+   "id": "eye-brow-practice",
+   "cat": "training",
+   "img": [
+    "img/q18.jpg"
+   ],
+   "price": 5000,
+   "ar": "مجسم عين وحاجب",
+   "en": "Eye & brow practice model",
+   "dar": "للتدريب على تاتو الحاجب.",
+   "den": "For practising brow tattoo."
   },
   {
    "id": "cartridge-washer",
@@ -615,6 +872,61 @@
     "en": "bag",
     "note_ar": "الكيس 180 قطعة",
     "note_en": "Bag of 180"
+   }
+  },
+  {
+   "id": "table-cover-100",
+   "cat": "studio",
+   "img": [
+    "img/q01.jpg"
+   ],
+   "price": 10000,
+   "ar": "غطاء منضدة 100 قطعة",
+   "en": "Table covers, 100 pcs",
+   "dar": "أغطية للمنضدة تستخدم مرة وحدة، الباكيت 100 قطعة.",
+   "den": "Disposable table covers, pack of 100.",
+   "unit": {
+    "ar": "باكيت",
+    "en": "pack"
+   }
+  },
+  {
+   "id": "piercing-studs-12",
+   "cat": "studio",
+   "img": [
+    "img/q07.jpg"
+   ],
+   "price": 15000,
+   "ar": "ترجي ثقب جاهزة — 12 زوج",
+   "en": "Disposable piercing studs, 12 pairs",
+   "dar": "أداة ثقب معقمة جاهزة، الباكيت 12 زوج.",
+   "den": "Sterile ready-to-use piercing units, pack of 12 pairs.",
+   "msg": {
+    "ar": "ترجي ثقب",
+    "en": "Piercing studs"
+   },
+   "unit": {
+    "ar": "باكيت",
+    "en": "pack",
+    "note_ar": "الباكيت 12 زوج",
+    "note_en": "Pack of 12 pairs"
+   },
+   "variants": {
+    "label": {
+     "ar": "النوع",
+     "en": "Type"
+    },
+    "groups": [
+     {
+      "ar": "الأنواع",
+      "en": "Types",
+      "items": [
+       "ذهبي للأذن",
+       "فضي للأذن",
+       "فضي للأنف"
+      ]
+     }
+    ]
    }
   }
  ]

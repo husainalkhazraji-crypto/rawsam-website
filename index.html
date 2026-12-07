@@ -327,7 +327,11 @@ if(get('rs-lang')==='en')L='en';
 try{cart=JSON.parse(get('rs-cart')||'[]')||[]}catch(e){cart=[]}
 const fmt=n=>Number(n).toLocaleString(L==='ar'?'ar-IQ':'en-US');
 const P=id=>D.products.find(p=>p.id===id);
-const priceHtml=p=>p.price?`<span class="price">${fmt(p.price)} ${T[L].iqd}${p.unit?` <span class="unit">/ ${esc(p.unit[L])}</span>`:''}</span>`:`<span class="price q">${T[L].ask}</span>`;
+const vI=x=>typeof x==='string'?{n:x}:x;
+const vItems=p=>p.variants?p.variants.groups.flatMap(g=>g.items.map(vI)):[];
+const unitPrice=(p,note)=>{const it=vItems(p).find(i=>i.n===note);return it&&it.price?it.price:p.price};
+const minPrice=p=>{const ps=vItems(p).map(i=>i.price).filter(Boolean);return ps.length?Math.min(...ps):0};
+const priceHtml=p=>!p.price&&minPrice(p)?`<span class="price">${L==='ar'?'من ':'From '}${fmt(minPrice(p))} ${T[L].iqd}</span>`:p.price?`<span class="price">${fmt(p.price)} ${T[L].iqd}${p.unit?` <span class="unit">/ ${esc(p.unit[L])}</span>`:''}</span>`:`<span class="price q">${T[L].ask}</span>`;
 const kfmt=v=>L==='ar'?(v%1000===0?`${v/1000} ${T.ar.thousand}`:`${v.toLocaleString('en-US')} د.ع`):`${v.toLocaleString('en-US')} IQD`;
 const pickTxt=p=>{const l=p.variants.label[L];return L==='ar'?`اختار ${l}`:`Choose ${l.toLowerCase()}`};
 const delivFee=()=>{const c=CITIES[+$('cCity').value||0][0];const d=D.delivery||{};const f=d[c]??d.default;return f==null?null:f};
@@ -352,7 +356,7 @@ function drawQV(){
   const p=P(qvState.id),t=T[L];
   $('qvBody').innerHTML=`<div class="gal"><img src="${esc(p.img[qvState.img])}" alt="${esc(p[L])}">${p.img.length>1?`<div class="thumbs">${p.img.map((s,i)=>`<button type="button" data-i="${i}" aria-current="${i===qvState.img}"><img src="${esc(s)}" alt=""></button>`).join('')}</div>`:''}</div>
   <div class="qinfo"><span class="cat">${esc(D.categories.find(c=>c.id===p.cat)?.[L]||'')}</span><h3>${esc(p[L])}</h3>${priceHtml(p)}<p>${esc(L==='ar'?p.dar:p.den)}</p>${p.unit?`<span class="unit">${esc(p.unit['note_'+L]||'')}</span>`:''}${p.sizes?`<div class="sizes"><b>${t.sizes}</b>${esc(p.sizes[L])}</div>`:''}
-  ${p.variants?`<label class="vlab">${esc(p.variants.label[L])}<select class="vsel" id="qvVar"><option value="">${pickTxt(p)}</option>${p.variants.groups.map(g=>`<optgroup label="${esc(g[L])}">${g.items.map(s=>`<option>${esc(s)}</option>`).join('')}</optgroup>`).join('')}</select></label>`:`<input class="note-in" id="qvNote" placeholder="${esc(t.note)}">`}
+  ${p.variants?`<label class="vlab">${esc(p.variants.label[L])}<select class="vsel" id="qvVar"><option value="">${pickTxt(p)}</option>${p.variants.groups.map(g=>`<optgroup label="${esc(g[L])}">${g.items.map(vI).map(i=>`<option value="${esc(i.n)}">${esc(i.n)}${i.price?' — '+fmt(i.price)+' '+t.iqd:''}</option>`).join('')}</optgroup>`).join('')}</select></label>`:`<input class="note-in" id="qvNote" placeholder="${esc(t.note)}">`}
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="qty" aria-label="${t.qty}"><button type="button" data-q="-1">−</button><span id="qvN">${qvState.n}</span><button type="button" data-q="1">+</button></div><button class="btn pri" type="button" id="qvAdd" style="flex:1">${t.add}</button></div></div>`;
 }
 function add(id,n=1,note=''){
@@ -364,13 +368,13 @@ function saveCart(){set('rs-cart',JSON.stringify(cart));renderCart()}
 function renderCart(){
   const t=T[L];cart=cart.filter(c=>P(c.id)||!D.products.length);
   const n=cart.reduce((a,c)=>a+c.n,0);$('cartN').textContent=n;
-  $('items').innerHTML=cart.length?cart.map((c,i)=>{const p=P(c.id);if(!p)return'';return `<div class="it"><img src="${esc(p.img[0])}" alt=""><div><b>${esc(p[L])}${p.variants&&c.note?' '+esc(c.note):''}</b><small>${!p.variants&&c.note?esc(c.note)+' · ':''}${p.price?fmt(p.price*c.n)+' '+t.iqd:t.ask}</small><br><button class="rm" type="button" data-r="${i}">${t.rm}</button></div><div class="qty"><button type="button" data-cq="${i}" data-d="-1">−</button><span>${c.n}</span><button type="button" data-cq="${i}" data-d="1">+</button></div></div>`}).join(''):`<div class="dempty">${t.empty}</div>`;
+  $('items').innerHTML=cart.length?cart.map((c,i)=>{const p=P(c.id);if(!p)return'';return `<div class="it"><img src="${esc(p.img[0])}" alt=""><div><b>${esc(p[L])}${p.variants&&c.note?' '+esc(c.note):''}</b><small>${!p.variants&&c.note?esc(c.note)+' · ':''}${unitPrice(p,c.note)?fmt(unitPrice(p,c.note)*c.n)+' '+t.iqd:t.ask}</small><br><button class="rm" type="button" data-r="${i}">${t.rm}</button></div><div class="qty"><button type="button" data-cq="${i}" data-d="-1">−</button><span>${c.n}</span><button type="button" data-cq="${i}" data-d="1">+</button></div></div>`}).join(''):`<div class="dempty">${t.empty}</div>`;
   $('dfoot').style.display=cart.length?'':'none';
   setSend();
 }
 function calc(){
   const pick=$('cHow').value==='p';let sub=0,all=true;
-  cart.forEach(c=>{const p=P(c.id);if(!p)return;if(p.price)sub+=p.price*c.n;else all=false});
+  cart.forEach(c=>{const p=P(c.id);if(!p)return;const u=unitPrice(p,c.note);if(u)sub+=u*c.n;else all=false});
   const fee=pick?0:delivFee();
   return {pick,sub,all,fee,total:sub+(fee||0)};
 }
@@ -378,7 +382,7 @@ function setSend(){
   const t=T[L],pick=$('cHow').value==='p',b=pick?$('cBranch').value:'k',ci=+$('cCity').value||0,k=calc();
   $('branchBox').hidden=!pick;$('addrBox').hidden=pick;
   $('sums').innerHTML=`<div><span>${t.sub}</span><b>${k.sub?fmt(k.sub)+' '+t.iqd:'—'}</b></div>${pick?'':`<div><span>${t.deliv}</span><b>${k.fee==null?`<small>${t.delivAsk}</small>`:fmt(k.fee)+' '+t.iqd}</b></div>`}<div class="tot"><span>${t.total}</span><span>${fmt(k.total)} ${t.iqd}</span></div>${k.all?'':`<small>${t.partial}</small>`}`;
-  const lines=cart.map(c=>{const p=P(c.id);if(!p)return'';const nm=(p.msg?p.msg[L]:p[L])+(c.note?(p.variants?' ':' (')+c.note+(p.variants?'':')'):'');return t.line(nm,c.n,p.unit?p.unit[L]:'',p.price?kfmt(p.price*c.n):'')}).filter(Boolean);
+  const lines=cart.map(c=>{const p=P(c.id);if(!p)return'';const nm=(p.msg?p.msg[L]:p[L])+(c.note?(p.variants?' ':' (')+c.note+(p.variants?'':')'):'');return t.line(nm,c.n,p.unit?p.unit[L]:'',unitPrice(p,c.note)?kfmt(unitPrice(p,c.note)*c.n):'')}).filter(Boolean);
   if(!pick)lines.push(k.fee==null?`${t.mD}: ${t.delivAsk}`:`${t.mD} ${kfmt(k.fee)}`);
   lines.push(`${t.mT} ${kfmt(k.total)}${k.all?'':' + '+t.partial}`);
   const o={name:$('cName').value.trim(),city:CITIES[ci][L==='ar'?0:1],pick,branch:b==='k'?t.bK:t.bM,addr:$('cAddr').value.trim()};
