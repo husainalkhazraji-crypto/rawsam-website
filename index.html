@@ -323,6 +323,7 @@ dialog .toast{position:fixed}
 
 <script>
 {
+const TITLE=document.title;
 const WA={k:'9647702039791',m:'9647730017778'};
 const CITIES=[['بغداد','Baghdad'],['البصرة','Basra'],['نينوى','Nineveh'],['كركوك','Kirkuk'],['النجف','Najaf'],['كربلاء','Karbala'],['بابل','Babylon'],['الأنبار','Anbar'],['ديالى','Diyala'],['صلاح الدين','Saladin'],['واسط','Wasit'],['ذي قار','Dhi Qar'],['ميسان','Maysan'],['المثنى','Muthanna'],['القادسية','Qadisiyyah']];
 const T={
@@ -363,8 +364,12 @@ function renderGrid(){
   }).join(''):`<div class="empty">${t.none}</div>`;
 }
 let qvState={id:null,n:1,img:0,v:''};
-function openQV(id){
-  const p=P(id);if(!p)return;qvState={id,n:1,img:0,v:''};drawQV();$('qv').showModal();
+const cleanURL=()=>location.pathname.replace(/\/p\/[^/]*$/,'/')+location.hash;
+function openQV(id,how){
+  const p=P(id);if(!p)return;qvState={id,n:1,img:0,v:''};drawQV();if(!$('qv').open)$('qv').showModal();
+  const u='/?p='+encodeURIComponent(id);
+  if(how==='link')history.replaceState({qv:id,own:false},'',u);else if(how!=='pop')history.pushState({qv:id,own:true},'',u);
+  document.title=p[L]+' | '+T[L].brand;
 }
 function qvDesc(p){const it=qvState.v&&vItems(p).find(i=>i.n===qvState.v);if(it&&it.d)return (p.intro?p.intro[L]+'\n\n':'')+it.d[L];return L==='ar'?p.dar:p.den}
 function qvPrice(p){const it=qvState.v&&vItems(p).find(i=>i.n===qvState.v);return it&&it.price?priceHtml({...p,price:it.price,variants:null}):priceHtml(p)}
@@ -444,12 +449,14 @@ $('items').addEventListener('click',e=>{
 $('cName').value=get('rs-name')||'';$('cAddr').value=get('rs-addr')||'';
 $('yr').textContent=new Date().getFullYear();
 apply();
-fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;apply();const dp=new URLSearchParams(location.search).get('p');if(dp&&P(dp))openQV(dp)}).catch(()=>{$('grid').innerHTML=`<div class="load">${T[L].err}</div>`});
+fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;apply();const dp=new URLSearchParams(location.search).get('p');if(dp&&P(dp))openQV(dp,'link')}).catch(()=>{$('grid').innerHTML=`<div class="load">${T[L].err}</div>`});
 document.querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>{const m=b.closest('.bcard').querySelector('.maps');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden))}));
 async function shareP(id){const p=P(id);if(!p)return;const t=T[L],url='https://rawsamtattoo.com/p/'+encodeURIComponent(id),text=t.shareTxt+' '+p[L];
   if(navigator.share){try{await navigator.share({title:p[L],text,url})}catch(e){}return}
   try{await navigator.clipboard.writeText(text+'\n'+url);toast(t.copied)}catch(e){prompt(t.share,url)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b){e.preventDefault();e.stopPropagation();shareP(b.dataset.sh)}},true);
+$('qv').addEventListener('close',()=>{document.title=TITLE;if(!new URLSearchParams(location.search).has('p'))return;if(history.state&&history.state.own)history.back();else history.replaceState(null,'',cleanURL())});
+window.addEventListener('popstate',()=>{const id=new URLSearchParams(location.search).get('p');if(id&&P(id))openQV(id,'pop');else if($('qv').open)$('qv').close()});
 }
 </script>
 </body>
