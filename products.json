@@ -457,7 +457,24 @@
    "ar": "بطارية هوك هرقل",
    "en": "Hercules wireless battery",
    "dar": "تحوّل أي جهاز هوك إلى شحن وايرلس. نوعية ممتازة وتدوم لحد 6 ساعات شغل متواصل.",
-   "den": "Turns any pen wireless. Excellent quality, up to 6 hours of continuous work."
+   "den": "Turns any pen wireless. Excellent quality, up to 6 hours of continuous work.",
+   "variants": {
+    "label": {
+     "ar": "اللون",
+     "en": "Colour"
+    },
+    "groups": [
+     {
+      "ar": "الألوان",
+      "en": "Colours",
+      "items": [
+       "أسود",
+       "أخضر",
+       "أحمر"
+      ]
+     }
+    ]
+   }
   },
   {
    "id": "platinum-carbon",
@@ -487,28 +504,39 @@
    "id": "stencil-gel",
    "cat": "stencil",
    "img": [
-    "img/p10.jpg"
-   ],
-   "price": null,
-   "ar": "ستينسل جل — مادة طبع الرسمة",
-   "en": "Stencil transfer gel",
-   "dar": "مادة طبع الرسمة على الجسم، متوفرة بثلاث أحجام.",
-   "den": "Transfers the stencil to the skin. Available in three sizes."
-  },
-  {
-   "id": "magic-creator-stencil-gel",
-   "cat": "stencil",
-   "img": [
+    "img/p10.jpg",
     "img/q05.jpg"
    ],
-   "price": 25000,
-   "ar": "ستينسل جل Magic Creator — 8 أونصة",
-   "en": "Magic Creator stencil gel, 8 oz",
-   "dar": "مادة طبع الرسمة على الجسم، الحجم 8 أونصة (240 مل). خالية من المواد السامة ونباتية.",
-   "den": "Transfers the stencil onto the skin. 8 oz (240 ml) bottle. Non-toxic and vegan.",
+   "price": null,
+   "ar": "ستينسل جل Magic Creator",
+   "en": "Magic Creator stencil gel",
+   "dar": "مادة طبع الرسمة على الجسم. خالية من المواد السامة ونباتية.",
+   "den": "Transfers the stencil onto the skin. Non-toxic and vegan.",
    "unit": {
     "ar": "علبة",
     "en": "bottle"
+   },
+   "variants": {
+    "label": {
+     "ar": "الحجم",
+     "en": "Size"
+    },
+    "groups": [
+     {
+      "ar": "الأحجام",
+      "en": "Sizes",
+      "items": [
+       {
+        "n": "1 أونصة (30 مل)",
+        "price": 5000
+       },
+       {
+        "n": "8 أونصة (250 مل)",
+        "price": 25000
+       }
+      ]
+     }
+    ]
    }
   },
   {
