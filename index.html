@@ -419,7 +419,7 @@ function renderCart(){
 function calc(){
   const pick=$('cHow').value==='p';let sub=0,all=true;
   cart.forEach(c=>{const p=P(c.id);if(!p)return;const u=unitPrice(p,c.note);if(u)sub+=u*c.n;else all=false});
-  const fee=pick?0:delivFee();const disc=sub>=DISC_MIN?Math.round(sub*DISC_RATE/250)*250:0;
+  const fee=pick?0:delivFee();const disc=sub>=DISC_MIN?Math.round(sub*DISC_RATE/1000)*1000:0;
   return {pick,sub,all,fee,disc,total:sub-disc+(fee||0)};
 }
 function setSend(){
