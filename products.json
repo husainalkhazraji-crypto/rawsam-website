@@ -62,7 +62,7 @@
    "badge": "offer",
    "ar": "هوك FK شحن بطاريتين",
    "en": "FK wireless pen, 2 batteries",
-   "dar": "هوك شحن ويا بطاريتين، تشتغل بوحدة وتشحن الثانية. عرض خاص بـ 120 ألف.",
+   "dar": "هوك شحن مع بطاريتين، يعمل بواحدة وتُشحن الثانية. عرض خاص بـ 120 ألف.",
    "den": "Wireless pen with two batteries — work on one while the other charges. Special offer."
   },
   {
@@ -74,7 +74,7 @@
    "price": null,
    "ar": "هوك هرقل شحن بطاريتين",
    "en": "Hercules wireless pen, 2 batteries",
-   "dar": "من شركة هرقل، مزوّد بتقنية اختيار الستروك حتى تحدد مدى ارتداد الإبرة حسب الشغل.",
+   "dar": "من شركة هرقل، مزوّد بتقنية اختيار الستروك لتحديد مدى ارتداد الإبرة حسب نوع العمل.",
    "den": "By Hercules, with adjustable stroke so you set the needle travel for each job."
   },
   {
@@ -87,7 +87,7 @@
    "badge": "offer",
    "ar": "حقيبة وشم متكاملة — 2 مكينة",
    "en": "Complete tattoo kit — 2 machines",
-   "dar": "عرض: حقيبة تحتوي على 2 مكينة روتاري ويا ملحقاتها.",
+   "dar": "عرض: حقيبة تحتوي على 2 مكينة روتاري مع ملحقاتها.",
    "den": "Offer: a case with 2 rotary machines and their accessories."
   },
   {
@@ -99,7 +99,7 @@
    "price": 130000,
    "ar": "هوك ماكس شحن بطاريتين",
    "en": "Max wireless pen, 2 batteries",
-   "dar": "هوك شحن ويا بطاريتين وشاشة لاختيار الفولت.",
+   "dar": "هوك شحن مع بطاريتين وشاشة لاختيار الفولت.",
    "den": "Wireless pen with two batteries and voltage display."
   },
   {
@@ -109,9 +109,9 @@
     "img/q15.jpg"
    ],
    "price": 120000,
-   "ar": "عرض هوك هرقل شحن ويا الملحقات",
+   "ar": "عرض هوك هرقل شحن مع الملحقات",
    "en": "Hercules wireless pen offer kit",
-   "dar": "هوك هرقل شحن ويا البطارية والإبر والأحبار والملحقات.",
+   "dar": "هوك هرقل شحن مع البطارية والإبر والأحبار والملحقات.",
    "den": "Hercules wireless pen with battery, cartridges, inks and accessories.",
    "badge": "offer"
   },
@@ -122,9 +122,9 @@
     "img/q16.jpg"
    ],
    "price": 85000,
-   "ar": "هوك هرقل ويا باور ودواسة",
+   "ar": "هوك هرقل مع باور ودواسة",
    "en": "Hercules pen with power supply and pedal",
-   "dar": "هوك هرقل ويا باور هرقل ودواسة.",
+   "dar": "هوك هرقل مع باور هرقل ودواسة.",
    "den": "Hercules pen with Hercules power supply and foot pedal."
   },
   {
@@ -136,7 +136,7 @@
    "price": 10000,
    "ar": "قبضة إسفنج — 10 قطع",
    "en": "Foam grip covers, 10 pcs",
-   "dar": "غطاء إسفنج للقبضة يريح اليد أثناء الشغل. الباكيت 10 قطع، ومتوفر بحجمين.",
+   "dar": "غطاء إسفنج للقبضة يريح اليد أثناء العمل. الباكيت 10 قطع، ومتوفر بحجمين.",
    "den": "Foam grip covers for a comfortable hold. Pack of 10, in two sizes.",
    "unit": {
     "ar": "باكيت",
@@ -181,7 +181,7 @@
     "note_ar": "الباكيت 20 إبرة",
     "note_en": "Pack of 20 needles"
    },
-   "dar": "إبر هوك هرقل أصلية، حادة وما ترتج أثناء الشغل حتى يطلع الخط واضح بدون تعرجات. كل القياسات بنفس السعر: الباكيت 20 إبرة بـ 20 ألف.",
+   "dar": "إبر هوك ماركة هرقل أصلية برو، تمتاز بحدتها وعدم الارتجاج أثناء العمل لضمان خط واضح بدون تعرجات. جميع القياسات بنفس السعر: الباكيت 20 إبرة بـ 20 ألف.",
    "den": "Original Hercules cartridges — sharp and stable for clean lines without wobble. Every size is the same price: 20,000 IQD for a pack of 20.",
    "variants": {
     "label": {
@@ -266,7 +266,7 @@
    "price": null,
    "ar": "أحبار داينمك السوداء — 8 أونصة",
    "en": "Dynamic black inks, 8 oz",
-   "dar": "أحبار شركة داينمك الأمريكية، الاختيار الأول والأقوى لكثير من محترفين الوشم حول العالم للحصول على سواد فاحم ودرجة ثبات عالية.\n• بلاك: الحبر الأساسي المتعدد الاستخدامات، ممتاز للخطوط والتظليل، ينطي أسود طبيعي وقوي ومناسب لغالبية الأعمال.\n• تربل بلاك: التركيز الأقوى، نسبة الصبغة السوداء مضاعفة ثلاث مرات، مخصص للتحشية والملء الغامق.\n• يونين بلاك: يعطي سواد ناعم ومتجانس جداً، مثالي للتظليل والدمج.\n• كانكا بلاك: إصدار خاص بالفنان العالمي Ganga، مثالي للبورتريه والتظليل الناعم والواقعي (بلاك آند گري).\n• هارد لاين: مصمم للخطوط العريضة والبارزة، بثبات يدوم طويلاً بدون ما ينتشر تحت الجلد.\n• بلاك أوت: للتغطية الشديدة والملء الكامل، سواد متماسك من ضربة وحدة.\n• كوفر أب (Mr. Reyes): حبر تغطية تخصصي بالتعاون ويا الفنان Mr. Reyes، لتغطية الوشوم القديمة وتعديلها.",
+   "dar": "أحبار شركة داينمك الأمريكية، الاختيار الأول والأقوى لكثير من محترفين الوشم حول العالم للحصول على سواد فاحم ودرجة ثبات عالية.\n• بلاك: الحبر الأساسي المتعدد الاستخدامات، ممتاز للخطوط والتظليل، ينطي أسود طبيعي وقوي ومناسب لغالبية الأعمال.\n• تربل بلاك: التركيز الأقوى، نسبة الصبغة السوداء مضاعفة ثلاث مرات، مخصص للتحشية والملء الغامق.\n• يونين بلاك: يعطي سواد ناعم ومتجانس جداً، مثالي للتظليل والدمج.\n• كانكا بلاك: إصدار خاص بالفنان العالمي Ganga، مثالي للبورتريه والتظليل الناعم والواقعي (بلاك آند گري).\n• هارد لاين: مصمم للخطوط العريضة والبارزة، بثبات يدوم طويلاً بدون ما ينتشر تحت الجلد.\n• بلاك أوت: للتغطية الشديدة والملء الكامل، سواد متماسك من ضربة وحدة.\n• كوفر أب (Mr. Reyes): حبر تغطية تخصصي بالتعاون مع الفنان Mr. Reyes، لتغطية الوشوم القديمة وتعديلها.",
    "den": "Dynamic Color Co. inks from the USA — the first choice of many tattoo pros worldwide for deep black and strong staying power.\n• Black: the versatile essential, great for lining and shading with a natural, strong black.\n• Triple Black: the strongest concentration, triple the black pigment, for dark fills and packing.\n• Union Black: a smooth, very even black, ideal for shading and blending.\n• Ganga Black: signature ink of artist Ganga, ideal for portraits and smooth realistic black & grey.\n• Hard Line: made for bold outlines that hold for years without blowing out.\n• Blackout: for heavy coverage and full fills — solid black in one pass.\n• Mr. Reyes Cover-Up Black: a specialist cover-up ink made with artist Mr. Reyes for covering and reworking old tattoos.",
    "msg": {
     "ar": "حبر داينمك",
@@ -347,7 +347,7 @@
         "price": 85000,
         "img": "img/q32.jpg",
         "d": {
-         "ar": "كوفر أب (Mr. Reyes): حبر تغطية تخصصي بالتعاون ويا الفنان Mr. Reyes، لتغطية الوشوم القديمة وتعديلها.",
+         "ar": "كوفر أب (Mr. Reyes): حبر تغطية تخصصي بالتعاون مع الفنان Mr. Reyes، لتغطية الوشوم القديمة وتعديلها.",
          "en": "Mr. Reyes Cover-Up Black: a specialist cover-up ink made with artist Mr. Reyes for covering and reworking old tattoos."
         }
        }
@@ -381,7 +381,7 @@
    "price": 40000,
    "ar": "حبر SMP لتنقيط الرأس — هرقل",
    "en": "Hercules SMP scalp ink",
-   "dar": "حجم 10 مل. يتخفف كل 1 مل ويا 10 مل مكسر، أو حسب لون البشرة.",
+   "dar": "حجم 10 مل. يُخفف كل 1 مل مع 10 مل مكسر، أو حسب لون البشرة.",
    "den": "10 ml. Dilute 1 ml with 10 ml mixer, or to suit the skin tone."
   },
   {
@@ -552,7 +552,7 @@
    "price": null,
    "ar": "بطارية هوك RCA",
    "en": "RCA pen battery",
-   "dar": "ويا كبسة تشغيل وإطفاء، تحوّل الهوك الكهربائي إلى شحن.",
+   "dar": "مع كبسة تشغيل وإطفاء، لتحويل الهوك الكهربائي إلى شحن.",
    "den": "With on/off switch — turns a corded pen into a wireless one."
   },
   {
@@ -576,7 +576,7 @@
    "price": 15000,
    "ar": "دواسة هوائية أصلية",
    "en": "Original air pedal",
-   "dar": "لتشغيل أجهزة الهوك أو الكويل. تشتغل بضغط الهواء، مريحة وعملية.",
+   "dar": "لتشغيل أجهزة الهوك أو الكويل. تعمل بضغط الهواء، مريحة وعملية.",
    "den": "Runs pens or coil machines. Air-pressure operated — comfortable and practical."
   },
   {
@@ -681,7 +681,7 @@
    "price": 65000,
    "ar": "بطارية هوك هرقل",
    "en": "Hercules wireless battery",
-   "dar": "تحوّل أي جهاز هوك إلى شحن وايرلس. نوعية ممتازة وتدوم لحد 6 ساعات شغل متواصل.",
+   "dar": "بطارية هوك هرقل لتحويل أي جهاز هوك إلى شحن، بطارية ممتازة تدوم إلى 6 ساعات عمل متواصل.",
    "den": "Turns any pen wireless. Excellent quality, up to 6 hours of continuous work.",
    "variants": {
     "label": {
@@ -711,7 +711,7 @@
    "price": null,
    "ar": "كاربون وشم بلاتينيوم",
    "en": "Platinum stencil carbon",
-   "dar": "ممتاز للطابعات ويشتغل يدوي هم. الورقة الصفراء تنقطع بسهولة ويا الطابعة، ويطبع التفاصيل بدون فراغات.",
+   "dar": "كاربون وشم بلاتينيوم ممتاز للطابعات والتخطيط اليدوي. إمكانية قطع الورقة الصفراء بسهولة عند استخدام الطابعة، ويطبع تفاصيل الوشمة باحترافية بدون فراغات.",
    "den": "Great for printers and works by hand too. The yellow sheet tears off easily in a printer and details transfer without gaps.",
    "variants": {
     "label": {
@@ -837,7 +837,7 @@
    "price": null,
    "ar": "داينمك ستينسل ماجيك وبلاك ماجيك — 8 أونصة",
    "en": "Dynamic Stencil Magic & Black Magic, 8 oz",
-   "dar": "• ستينسل ماجيك: مادة طبع الرسمة، تثبيت قوي ويا ريحة الستوديو القديمة.\n• بلاك ماجيك: برايمر يخلي الرسمة تثبت أقوى وتدوم طول الشغل.",
+   "dar": "• ستينسل ماجيك: مادة طبع الرسمة، تثبيت قوي مع رائحة الستوديو الكلاسيكية.\n• بلاك ماجيك: برايمر يجعل الرسمة تثبت أقوى وتدوم طوال فترة العمل.",
    "den": "• Stencil Magic: stencil transfer with a strong hold and that old-parlour scent.\n• Black Magic: a stencil primer that makes the stencil stick harder and last the whole session.",
    "unit": {
     "ar": "علبة",
@@ -859,7 +859,7 @@
         "n": "ستينسل ماجيك 8 أونصة",
         "price": 50000,
         "d": {
-         "ar": "ستينسل ماجيك: مادة طبع الرسمة، تثبيت قوي ويا ريحة الستوديو القديمة.",
+         "ar": "ستينسل ماجيك: مادة طبع الرسمة، تثبيت قوي مع رائحة الستوديو الكلاسيكية.",
          "en": "Stencil Magic: stencil transfer with a strong hold and that old-parlour scent."
         }
        },
@@ -867,7 +867,7 @@
         "n": "بلاك ماجيك 8 أونصة",
         "price": 55000,
         "d": {
-         "ar": "بلاك ماجيك: برايمر يخلي الرسمة تثبت أقوى وتدوم طول الشغل.",
+         "ar": "بلاك ماجيك: برايمر يجعل الرسمة تثبت أقوى وتدوم طوال فترة العمل.",
          "en": "Black Magic: a stencil primer that makes the stencil stick harder and last the whole session."
         }
        }
@@ -897,7 +897,7 @@
    "price": 5000,
    "ar": "قوالب حاجب 8 أشكال",
    "en": "Brow stencils, 8 shapes",
-   "dar": "لرسم الحاجب، 8 أشكال ويا مقبض.",
+   "dar": "لرسم الحاجب، 8 أشكال مع مقبض.",
    "den": "For drawing brows — 8 shapes with a handle."
   },
   {
@@ -909,7 +909,7 @@
    "price": 2000,
    "ar": "رول كيس 200 متر",
    "en": "Cling film roll, 200 m",
-   "dar": "كيس خفيف يتحط على الحاجب أو الشفة بعد كريم التخدير، ويستخدم هم لفتنك الحاجب.",
+   "dar": "كيس خفيف يوضع على الحاجب أو الشفة بعد كريم التخدير، ويُستخدم أيضاً لفتنك الحاجب.",
    "den": "Thin film placed over brows or lips after numbing cream; also used for brow fitting."
   },
   {
@@ -961,7 +961,7 @@
    "price": 15000,
    "ar": "مناظر مكبرة",
    "en": "LED magnifier headset",
-   "dar": "مناظر مكبرة ويا ليد إنارة و5 عدسات تكبير، تستخدم للمايكرو أو لتركيب الرموش.",
+   "dar": "مناظر مكبرة مع ليد إنارة و5 عدسات تكبير، تُستخدم للمايكرو أو لتركيب الرموش.",
    "den": "Magnifier with LED light and 5 lenses, for microblading or lash work."
   },
   {
@@ -1021,7 +1021,7 @@
    "price": null,
    "ar": "كب محبس — 100 قطعة",
    "en": "Ring ink cups, 100 pcs",
-   "dar": "كب يلبس بالإصبع حتى يبقى الحبر قريب منك أثناء العمل. الباكيت 100 قطعة، ومتوفر بعدة أنواع.",
+   "dar": "كب يُلبس بالإصبع ليبقى الحبر قريباً منك أثناء العمل. الباكيت 100 قطعة، ومتوفر بعدة أنواع.",
    "den": "Finger-worn ink cups that keep pigment within reach while you work. Pack of 100, in several styles.",
    "unit": {
     "ar": "باكيت",
@@ -1073,7 +1073,7 @@
    "price": 10000,
    "ar": "مظلة حاجب لاصقة — 100 قطعة",
    "en": "Adhesive brow shields, 100 pcs",
-   "dar": "تستخدم بعد تاتو الحاجب حتى ما يوصل الماي للحاجب.",
+   "dar": "تُستخدم بعد تاتو الحاجب لضمان عدم وصول الماء إلى الحاجب.",
    "den": "Used after a brow tattoo to keep water off the brows.",
    "unit": {
     "ar": "باكيت",
@@ -1250,7 +1250,7 @@
    "price": null,
    "ar": "جلد تدريب حاجب ووجه ومايكرو",
    "en": "Brow, face & microblading practice skins",
-   "dar": "جلود صناعية للتدريب على التاتو التجميلي: جلد الحاجب بيه 4 عيون بكل جهة، ووجه كامل بأنف وشفايف، وجلد مايكرو مرسوم عليه أشكال الحواجب للتدريب على الشعرة.",
+   "dar": "جلود صناعية للتدريب على التاتو التجميلي: جلد الحاجب فيه 4 عيون في كل جهة، ووجه كامل بأنف وشفاه، وجلد مايكرو مرسوم عليه أشكال الحواجب للتدريب على الشعرة.",
    "den": "Synthetic skins for PMU practice: a brow sheet with four pairs of eyes, a full face with nose and lips, and a microblading sheet printed with brow outlines for hair strokes.",
    "unit": {
     "ar": "قطعة",
@@ -1292,7 +1292,7 @@
    "price": null,
    "ar": "جهاز شطف الكاترج",
    "en": "Cartridge washer",
-   "dar": "للشغل بألوان متعددة: حساس ذكي يشتغل تلقائي، تدفق ماي قابل للتعديل، يدعم أنبوب تصريف، شحن Type-C. أسود وبنفسجي.",
+   "dar": "للعمل بألوان متعددة: مستشعر ذكي يعمل تلقائياً، تدفق ماء قابل للتعديل، يدعم أنبوب تصريف، شحن Type-C. أسود وبنفسجي.",
    "den": "For multi-colour work: smart auto sensor, adjustable water flow, drain tube support, USB-C charging. Black or purple."
   },
   {
@@ -1316,7 +1316,7 @@
    "price": null,
    "ar": "سدية ألمنيوم متحركة",
    "en": "Aluminium adjustable bed",
-   "dar": "سدية متحركة من الألمنيوم، ويا إمكانية اختيار الارتفاع.",
+   "dar": "سدية ألمنيوم متحركة مع إمكانية اختيار الارتفاع.",
    "den": "Mobile aluminium client bed with adjustable height."
   },
   {
@@ -1352,7 +1352,7 @@
    "price": 2000,
    "ar": "بلوسوب صغير 1 أونصة",
    "en": "Blue Soap, 1 oz",
-   "dar": "صابون نباتي للمسح والتنظيف أثناء العمل. يتخفف ويا الماي بنسبة 10% بلوسوب و90% ماي.",
+   "dar": "صابون نباتي للمسح والتنظيف أثناء العمل. يُخفف مع الماء بنسبة 10% بلوسوب و90% ماء.",
    "den": "Plant-based soap for wiping and cleaning while you work. Dilute 10% Blue Soap to 90% water."
   },
   {
@@ -1364,7 +1364,7 @@
    "price": 15000,
    "ar": "بلوسوب هرقل مكثف — 500 مل",
    "en": "Hercules blue soap concentrate, 500 ml",
-   "dar": "بلوسوب مكثف من شركة هرقل، ريحة نعناع زكية وكثافة عالية جداً. يستخدم للمسح والتنظيف أثناء العمل ولعمل الرغوة. نسبة التخفيف: 10% بلوسوب إلى 90% ماي نقي.",
+   "dar": "بلوسوب مكثف من شركة هرقل، رائحة نعناع زكية وكثافة عالية جداً. يُستخدم للمسح والتنظيف أثناء العمل ولعمل الرغوة. نسبة التخفيف: 10% بلوسوب إلى 90% ماء نقي.",
    "den": "Hercules concentrated blue soap with a fresh mint scent and very high concentration. For wiping and cleaning during work and for making foam. Dilute 10% soap to 90% purified water.",
    "unit": {
     "ar": "علبة",
@@ -1380,7 +1380,7 @@
    "price": 8000,
    "ar": "كيس كبات حبر تركيب ملونة",
    "en": "Coloured interlocking ink caps",
-   "dar": "الكيس 180 قطعة، تتركب ويا بعض.",
+   "dar": "الكيس 180 قطعة، تتركب مع بعضها.",
    "den": "Bag of 180 caps that lock together.",
    "unit": {
     "ar": "كيس",
@@ -1486,7 +1486,7 @@
    "price": 120000,
    "ar": "شاطفة كاترج",
    "en": "Cartridge needle rinser",
-   "dar": "جهاز شطف الكاترج عند العمل بألوان متعددة.\n• مستشعر ذكي يشتغل تلقائي\n• تقدر تعدل قوة تدفق الماي\n• يدعم ربط أنبوب تصريف الماي\n• منفذ شحن تايب سي سريع",
+   "dar": "جهاز شطف الكاترج عند العمل بألوان متعددة.\n• مزوّد بمستشعر ذكي يعمل تلقائياً\n• إمكانية تعديل قوة تدفق الماء\n• يدعم ربط أنبوب تصريف الماء\n• منفذ شحن تايب سي سريع",
    "den": "Cartridge rinser for switching colours mid-tattoo.\n• Smart sensor, works automatically\n• Adjustable water flow\n• Supports a drain tube\n• Fast USB-C charging",
    "variants": {
     "label": {
