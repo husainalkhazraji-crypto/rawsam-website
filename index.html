@@ -288,6 +288,14 @@ html[dir=rtl] .drawer{--off:-110%}html[dir=ltr] .drawer{--off:110%}
 .sums div{display:flex;justify-content:space-between;gap:10px}
 .sums .tot{font:700 17px Alexandria,sans-serif;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
 .sums small{color:var(--mut);font-size:13px}
+.sums .disc b{color:#1f9d55}.sums .hint{color:var(--vi);font-size:13px;font-weight:600}
+.req{color:#e3262f;font-style:normal}.ferr{color:#e3262f;font-size:13px;font-style:normal;font-weight:600}
+.dfoot input.bad{border-color:#e3262f}
+.brd{width:min(420px,calc(100vw - 24px));padding:22px 18px 18px}
+.brd h3{margin:0 0 4px;font:700 20px Alexandria,sans-serif}.brd p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.brb{display:grid;gap:2px;width:100%;text-align:start;padding:14px 16px;margin-top:10px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}
+.brb b{font:700 17px Alexandria,sans-serif}.brb small{color:var(--mut);font-size:13px}
+.brb:hover,.brb:focus-visible{border-color:var(--wa)}
 .vsel{min-height:48px;font:16px "IBM Plex Sans Arabic",sans-serif;padding:0 12px;border-radius:12px;border:2px solid var(--vi);background:var(--bg);color:var(--ink);width:100%}
 .vlab{font-weight:600;font-size:14px;display:grid;gap:4px}
 .unit{font-size:13px;color:var(--mut)}
@@ -311,34 +319,42 @@ dialog .toast{position:fixed}
   <div class="items" id="items"></div>
   <div class="dfoot" id="dfoot">
     <div class="two">
-      <label><span data-t="fName">الاسم</span><input id="cName" autocomplete="name"></label>
-      <label><span data-t="fCity">المحافظة</span><select id="cCity"></select></label>
+      <label><span><span data-t="fName">الاسم</span> <i class="req">*</i></span><input id="cName" autocomplete="name" required><em class="ferr" id="eName" data-t="errName" hidden>اكتب الاسم</em></label>
+      <label><span><span data-t="fPhone">رقم الهاتف</span> <i class="req">*</i></span><input id="cPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="07XXXXXXXXX" dir="ltr" required><em class="ferr" id="ePhone" data-t="errPhone" hidden>رقم الهاتف يجب أن يكون 11 رقماً</em></label>
     </div>
     <div class="two">
+      <label><span data-t="fCity">المحافظة</span><select id="cCity"></select></label>
       <label><span data-t="fHow">الاستلام</span><select id="cHow"><option value="d" data-t="hD">توصيل</option><option value="p" data-t="hP">استلام من الفرع</option></select></label>
-      <label id="branchBox" hidden><span data-t="fBranch">الفرع</span><select id="cBranch"><option value="k" data-t="bK">الكرادة</option><option value="m" data-t="bM">المنصور</option></select></label>
     </div>
-    <label id="addrBox"><span data-t="fAddr">العنوان (المنطقة وأقرب نقطة دالة)</span><input id="cAddr" autocomplete="street-address" data-tp="addrPh" placeholder="مثلاً: زيونة، قرب جامع الرحمن"></label>
+    <label id="addrBox"><span><span data-t="fAddr">العنوان (المنطقة وأقرب نقطة دالة)</span> <i class="req">*</i></span><input id="cAddr" autocomplete="street-address" data-tp="addrPh" placeholder="مثلاً: زيونة، قرب جامع الرحمن" required><em class="ferr" id="eAddr" data-t="errAddr" hidden>اكتب العنوان</em></label>
     <div class="sums" id="sums"></div>
-    <a class="btn wa" id="send" href="#" target="_blank" rel="noopener" data-t="send">أرسل الطلب بالواتساب</a>
+    <button class="btn wa" id="send" type="button" data-t="send">أرسل الطلب بالواتساب</button>
   </div>
 </aside>
+<dialog id="brd" class="brd" aria-labelledby="brdH"><button class="x" type="button" data-brclose aria-label="close">×</button>
+  <h3 id="brdH" data-t="chooseBr">اختر الفرع</h3><p id="brdP"></p>
+  <button class="brb" type="button" data-br="k"><b data-t="bK2">فرع الكرادة</b><small data-t="aK">الكرادة داخل، شارع ٧ قصور، مول الفرحان</small></button>
+  <button class="brb" type="button" data-br="m"><b data-t="bM2">فرع المنصور</b><small data-t="aM">المنصور، شارع بابلون مول، تقاطع نادي الصيد</small></button>
+</dialog>
 <a class="wafab" id="waFab" href="https://wa.me/9647702039791?text=%D9%87%D9%84%D8%A7%20%D8%B1%D9%88%D8%B3%D9%85%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%B3%D8%A4%D8%A7%D9%84" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.1c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4.1 1.2 1.2-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6 0-5.8 4.8-10.5 10.7-10.5s10.6 4.7 10.6 10.5S21.9 26.1 16 26.1zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.8 5 .8.4 1.4.6 1.9.7.8.3 1.6.2 2.2.1.7-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg></a>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 {
 const TITLE=document.title;
+const DISC_MIN=100000,DISC_RATE=0.03;
+const digits=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');
+let brMode='order',ORDER_TXT='';
 const th=s=>s.replace(/^img\/([^/]+)\.jpg$/,'img/t/$1.jpg');
 const WA={k:'9647702039791',m:'9647730017778'};
 const CITIES=[['بغداد','Baghdad'],['البصرة','Basra'],['نينوى','Nineveh'],['كركوك','Kirkuk'],['النجف','Najaf'],['كربلاء','Karbala'],['بابل','Babylon'],['الأنبار','Anbar'],['ديالى','Diyala'],['صلاح الدين','Saladin'],['واسط','Wasit'],['ذي قار','Dhi Qar'],['ميسان','Maysan'],['المثنى','Muthanna'],['القادسية','Qadisiyyah']];
 const T={
- ar:{brand:'روسم تاتو',navShop:'المتجر',navBrands:'الوكالات',navBranches:'الفروع',navContact:'تواصل',heroH:'مواد ومكائن الوشم <b>الأصلية</b> ببغداد',heroP:'روسم تاتو لاستيراد مواد الوشم: أحبار أمريكية أصلية، هوكات وإبر، باورات وكاربون ستنسل. اختر منتجاتك وأرسل الطلب عبر الواتساب، والتوصيل لجميع المحافظات بـ 5 آلاف.',heroBtn:'تسوّق الآن',heroBtn2:'فروعنا',f1:'وكيل معتمد لأحبار أمريكية',f2:'فرعين: الكرادة والمنصور',f3:'توصيل للمحافظات بـ 5 آلاف',cap1:'أحبار داينمك',cap2:'كاربون بلاتينيوم',cap3:'هوك FK — 120 ألف',offer:'عرض',shopH:'المتجر',shopP:'أضف المنتجات إلى السلة، ثم أرسل الطلب كاملاً عبر الواتساب ويصلك إلى باب البيت.',searchPh:'ابحث عن منتج… (حبر، إبر، هوك)',loading:'جاري تحميل المنتجات…',all:'الكل',brH:'وكلاء لأحبار أمريكية أصلية',brP:'نستورد مباشرة، لتصلك البضاعة أصلية وبسعر المستورد.',agent:'وكيل',d1:'مكائن وهوكات أصلية',d1p:'ماركات عالمية، قطع غيار وأجهزة ليزر.',d2:'توصيل للمحافظات بـ 5 آلاف',d2p:'من بغداد إلى البصرة والموصل، الطلب يصلك إلى باب البيت.',d3:'استلام من الفرع',d3p:'اطلب واستلم من الكرادة أو المنصور.',brnH:'فروعنا ببغداد',brnP:'تفضل بزيارتنا، أو اتصل وراسلنا مباشرة.',bK2:'فرع الكرادة',bM2:'فرع المنصور',aK:'الكرادة داخل، شارع ٧ قصور، مول الفرحان',aM:'المنصور، شارع بابلون مول، تقاطع نادي الصيد',waBtn:'واتساب',callBtn:'اتصال',mapBtn:'الخريطة',ftH:'تابعنا على إنستغرام',ftP:'المنتجات الجديدة والعروض تُنشر أولاً بأول.',privacy:'سياسة الخصوصية',cartH:'سلة الطلب',fName:'الاسم',fCity:'المحافظة',fHow:'الاستلام',hD:'توصيل',hP:'استلام من الفرع',fBranch:'الفرع',bK:'الكرادة',bM:'المنصور',tItems:'عدد القطع',send:'أرسل الطلب بالواتساب',add:'أضف للسلة',details:'التفاصيل',ask:'السعر عند الطلب',iqd:'د.ع',none:'لا يوجد منتج بهذا الاسم.',empty:'السلة فارغة — أضف منتجات من المتجر.',rm:'حذف',added:'تمت الإضافة للسلة ✓',sizes:'الأنواع والقياسات',note:'ملاحظة (لون، نوع…)',qty:'العدد',err:'تعذّر تحميل المنتجات، حدّث الصفحة.',fAddr:'العنوان (المنطقة وأقرب نقطة دالة)',addrPh:'مثلاً: زيونة، قرب جامع الرحمن',choose:'اختر القياس',needV:'اختر القياس أولاً',sub:'مجموع المنتجات',deliv:'التوصيل',delivAsk:'يُحدد مع الطلب',total:'المجموع',partial:'بعض المنتجات يُؤكد سعرها عبر الواتساب',thousand:'الف',mD:'توصيل',mT:'مجموع',share:'مشاركة',copied:'تم نسخ الرابط ✓',shareTxt:'شاهد هذا المنتج في روسم تاتو:',
+ ar:{brand:'روسم تاتو',navShop:'المتجر',navBrands:'الوكالات',navBranches:'الفروع',navContact:'تواصل',heroH:'مواد ومكائن الوشم <b>الأصلية</b> ببغداد',heroP:'روسم تاتو لاستيراد مواد الوشم: أحبار أمريكية أصلية، هوكات وإبر، باورات وكاربون ستنسل. اختر منتجاتك وأرسل الطلب عبر الواتساب، والتوصيل لجميع المحافظات بـ 5 آلاف.',heroBtn:'تسوّق الآن',heroBtn2:'فروعنا',f1:'وكيل معتمد لأحبار أمريكية',f2:'فرعين: الكرادة والمنصور',f3:'توصيل للمحافظات بـ 5 آلاف',cap1:'أحبار داينمك',cap2:'كاربون بلاتينيوم',cap3:'هوك FK — 120 ألف',offer:'عرض',shopH:'المتجر',shopP:'أضف المنتجات إلى السلة، ثم أرسل الطلب كاملاً عبر الواتساب ويصلك إلى باب البيت.',searchPh:'ابحث عن منتج… (حبر، إبر، هوك)',loading:'جاري تحميل المنتجات…',all:'الكل',brH:'وكلاء لأحبار أمريكية أصلية',brP:'نستورد مباشرة، لتصلك البضاعة أصلية وبسعر المستورد.',agent:'وكيل',d1:'مكائن وهوكات أصلية',d1p:'ماركات عالمية، قطع غيار وأجهزة ليزر.',d2:'توصيل للمحافظات بـ 5 آلاف',d2p:'من بغداد إلى البصرة والموصل، الطلب يصلك إلى باب البيت.',d3:'استلام من الفرع',d3p:'اطلب واستلم من الكرادة أو المنصور.',brnH:'فروعنا ببغداد',brnP:'تفضل بزيارتنا، أو اتصل وراسلنا مباشرة.',bK2:'فرع الكرادة',bM2:'فرع المنصور',aK:'الكرادة داخل، شارع ٧ قصور، مول الفرحان',aM:'المنصور، شارع بابلون مول، تقاطع نادي الصيد',waBtn:'واتساب',callBtn:'اتصال',mapBtn:'الخريطة',ftH:'تابعنا على إنستغرام',ftP:'المنتجات الجديدة والعروض تُنشر أولاً بأول.',privacy:'سياسة الخصوصية',cartH:'سلة الطلب',fName:'الاسم',fCity:'المحافظة',fHow:'الاستلام',hD:'توصيل',hP:'استلام من الفرع',fBranch:'الفرع',bK:'الكرادة',bM:'المنصور',tItems:'عدد القطع',send:'أرسل الطلب بالواتساب',add:'أضف للسلة',details:'التفاصيل',ask:'السعر عند الطلب',iqd:'د.ع',none:'لا يوجد منتج بهذا الاسم.',empty:'السلة فارغة — أضف منتجات من المتجر.',rm:'حذف',added:'تمت الإضافة للسلة ✓',sizes:'الأنواع والقياسات',note:'ملاحظة (لون، نوع…)',qty:'العدد',err:'تعذّر تحميل المنتجات، حدّث الصفحة.',fAddr:'العنوان (المنطقة وأقرب نقطة دالة)',addrPh:'مثلاً: زيونة، قرب جامع الرحمن',choose:'اختر القياس',needV:'اختر القياس أولاً',sub:'مجموع المنتجات',deliv:'التوصيل',delivAsk:'يُحدد مع الطلب',total:'المجموع',partial:'بعض المنتجات يُؤكد سعرها عبر الواتساب',thousand:'الف',mD:'توصيل',mT:'مجموع',fPhone:'رقم الهاتف',errName:'اكتب الاسم',errPhone:'رقم الهاتف يجب أن يكون 11 رقماً',errAddr:'اكتب العنوان',errFix:'يرجى إكمال المعلومات المطلوبة',chooseBr:'اختر الفرع',brOrder:'سيُرسل طلبك إلى واتساب الفرع الذي تختاره.',brAsk:'اختر الفرع الذي تريد التواصل معه عبر الواتساب.',askMsg:'هلا روسم، عندي سؤال',disc:'خصم 3%',mDisc:'خصم 3%',discHint:x=>`أضف منتجات بقيمة ${x} واحصل على خصم 3%`,discOk:'تم تطبيق خصم 3% على الطلبات من 100 ألف فما فوق',share:'مشاركة',copied:'تم نسخ الرابط ✓',shareTxt:'شاهد هذا المنتج في روسم تاتو:',
   line:(name,n,unit,price)=>`${name} عدد ${n}${unit?' '+unit:''}${price?' '+price:''}`,
-  msg:(lines,o)=>`هلا روسم، أريد أطلب:\n${lines}\n\nالاسم: ${o.name||'-'}\nالمحافظة: ${o.city}\n${o.pick?`الاستلام: من فرع ${o.branch}`:`العنوان: ${o.addr||'-'}`}`},
- en:{brand:'Rawsam Tattoo',navShop:'Shop',navBrands:'Brands',navBranches:'Branches',navContact:'Contact',heroH:'<b>Original</b> tattoo supplies in Baghdad',heroP:'Rawsam Tattoo imports tattoo supplies: original American inks, pens and needles, power supplies and stencil carbon. Build your order and send it on WhatsApp — delivery to the provinces for 5,000 IQD.',heroBtn:'Shop now',heroBtn2:'Our branches',f1:'Official agent for American inks',f2:'Two branches: Karrada & Mansour',f3:'Delivery to the provinces — 5,000 IQD',cap1:'Dynamic inks',cap2:'Platinum carbon',cap3:'FK pen — 120K offer',offer:'Offer',shopH:'Shop',shopP:'Add products to your basket, then send the whole order on WhatsApp — delivered to your door.',searchPh:'Search… (ink, needles, pen)',loading:'Loading products…',all:'All',brH:'Agents for original American inks',brP:'We import directly, so you get genuine stock at importer prices.',agent:'Agent',d1:'Original machines & pens',d1p:'Global brands, spare parts and laser devices.',d2:'Delivery across the provinces',d2p:'From Baghdad to Basra to Mosul — to your door.',d3:'Branch pick-up',d3p:'Order and collect from Karrada or Mansour.',brnH:'Our branches in Baghdad',brnP:'Visit us, or call and message us directly.',bK2:'Karrada branch',bM2:'Mansour branch',aK:'Karrada Dakhil, 7 Qusoor St, Al-Farhan Mall',aM:'Mansour, Babylon Mall St, Hunting Club intersection',waBtn:'WhatsApp',callBtn:'Call',mapBtn:'Map',ftH:'Follow us on Instagram',ftP:'New products and offers go up first.',privacy:'Privacy policy',cartH:'Order basket',fName:'Name',fCity:'Province',fHow:'Receive',hD:'Delivery',hP:'Branch pick-up',fBranch:'Branch',bK:'Karrada',bM:'Mansour',tItems:'Items',send:'Send order on WhatsApp',add:'Add to basket',details:'Details',ask:'Price on request',iqd:'IQD',none:'No product matches that.',empty:'Your basket is empty — add products from the shop.',rm:'Remove',added:'Added to basket ✓',sizes:'Types & sizes',note:'Note (colour, type…)',qty:'Qty',err:'Could not load products — please refresh.',fAddr:'Address (area and nearest landmark)',addrPh:'e.g. Zayouna, near Al-Rahman mosque',choose:'Choose a size',needV:'Choose a size first',sub:'Products',deliv:'Delivery',delivAsk:'Confirmed with the order',total:'Total',partial:'Some prices are confirmed on WhatsApp',thousand:'K',mD:'Delivery',mT:'Total',share:'Share',copied:'Link copied ✓',shareTxt:'Check this out at Rawsam Tattoo:',
+  msg:(lines,o)=>`هلا روسم، أريد أطلب:\n${lines}\n\nالاسم: ${o.name||'-'}\nالرقم: ${o.phone||'-'}\nالمحافظة: ${o.city}\n${o.pick?`الاستلام: من فرع ${o.branch}`:`العنوان: ${o.addr||'-'}`}`},
+ en:{brand:'Rawsam Tattoo',navShop:'Shop',navBrands:'Brands',navBranches:'Branches',navContact:'Contact',heroH:'<b>Original</b> tattoo supplies in Baghdad',heroP:'Rawsam Tattoo imports tattoo supplies: original American inks, pens and needles, power supplies and stencil carbon. Build your order and send it on WhatsApp — delivery to the provinces for 5,000 IQD.',heroBtn:'Shop now',heroBtn2:'Our branches',f1:'Official agent for American inks',f2:'Two branches: Karrada & Mansour',f3:'Delivery to the provinces — 5,000 IQD',cap1:'Dynamic inks',cap2:'Platinum carbon',cap3:'FK pen — 120K offer',offer:'Offer',shopH:'Shop',shopP:'Add products to your basket, then send the whole order on WhatsApp — delivered to your door.',searchPh:'Search… (ink, needles, pen)',loading:'Loading products…',all:'All',brH:'Agents for original American inks',brP:'We import directly, so you get genuine stock at importer prices.',agent:'Agent',d1:'Original machines & pens',d1p:'Global brands, spare parts and laser devices.',d2:'Delivery across the provinces',d2p:'From Baghdad to Basra to Mosul — to your door.',d3:'Branch pick-up',d3p:'Order and collect from Karrada or Mansour.',brnH:'Our branches in Baghdad',brnP:'Visit us, or call and message us directly.',bK2:'Karrada branch',bM2:'Mansour branch',aK:'Karrada Dakhil, 7 Qusoor St, Al-Farhan Mall',aM:'Mansour, Babylon Mall St, Hunting Club intersection',waBtn:'WhatsApp',callBtn:'Call',mapBtn:'Map',ftH:'Follow us on Instagram',ftP:'New products and offers go up first.',privacy:'Privacy policy',cartH:'Order basket',fName:'Name',fCity:'Province',fHow:'Receive',hD:'Delivery',hP:'Branch pick-up',fBranch:'Branch',bK:'Karrada',bM:'Mansour',tItems:'Items',send:'Send order on WhatsApp',add:'Add to basket',details:'Details',ask:'Price on request',iqd:'IQD',none:'No product matches that.',empty:'Your basket is empty — add products from the shop.',rm:'Remove',added:'Added to basket ✓',sizes:'Types & sizes',note:'Note (colour, type…)',qty:'Qty',err:'Could not load products — please refresh.',fAddr:'Address (area and nearest landmark)',addrPh:'e.g. Zayouna, near Al-Rahman mosque',choose:'Choose a size',needV:'Choose a size first',sub:'Products',deliv:'Delivery',delivAsk:'Confirmed with the order',total:'Total',partial:'Some prices are confirmed on WhatsApp',thousand:'K',mD:'Delivery',mT:'Total',fPhone:'Phone number',errName:'Enter your name',errPhone:'Phone number must be 11 digits',errAddr:'Enter your address',errFix:'Please complete the required details',chooseBr:'Choose a branch',brOrder:'Your order will be sent to the WhatsApp of the branch you choose.',brAsk:'Choose the branch you want to chat with on WhatsApp.',askMsg:'Hi Rawsam, I have a question',disc:'3% discount',mDisc:'3% discount',discHint:x=>`Add ${x} more to get 3% off`,discOk:'3% off applied to orders of 100,000 IQD and above',share:'Share',copied:'Link copied ✓',shareTxt:'Check this out at Rawsam Tattoo:',
   line:(name,n,unit,price)=>`${name} ×${n}${unit?' '+unit:''}${price?' — '+price:''}`,
-  msg:(lines,o)=>`Hi Rawsam, I'd like to order:\n${lines}\n\nName: ${o.name||'-'}\nProvince: ${o.city}\n${o.pick?`Pick-up: ${o.branch} branch`:`Address: ${o.addr||'-'}`}`}
+  msg:(lines,o)=>`Hi Rawsam, I'd like to order:\n${lines}\n\nName: ${o.name||'-'}\nPhone: ${o.phone||'-'}\nProvince: ${o.city}\n${o.pick?`Pick-up: ${o.branch} branch`:`Address: ${o.addr||'-'}`}`}
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const $=id=>document.getElementById(id);
@@ -403,19 +419,20 @@ function renderCart(){
 function calc(){
   const pick=$('cHow').value==='p';let sub=0,all=true;
   cart.forEach(c=>{const p=P(c.id);if(!p)return;const u=unitPrice(p,c.note);if(u)sub+=u*c.n;else all=false});
-  const fee=pick?0:delivFee();
-  return {pick,sub,all,fee,total:sub+(fee||0)};
+  const fee=pick?0:delivFee();const disc=sub>=DISC_MIN?Math.round(sub*DISC_RATE/250)*250:0;
+  return {pick,sub,all,fee,disc,total:sub-disc+(fee||0)};
 }
 function setSend(){
-  const t=T[L],pick=$('cHow').value==='p',b=pick?$('cBranch').value:'k',ci=+$('cCity').value||0,k=calc();
-  $('branchBox').hidden=!pick;$('addrBox').hidden=pick;
-  $('sums').innerHTML=`<div><span>${t.sub}</span><b>${k.sub?fmt(k.sub)+' '+t.iqd:'—'}</b></div>${pick?'':`<div><span>${t.deliv}</span><b>${k.fee==null?`<small>${t.delivAsk}</small>`:fmt(k.fee)+' '+t.iqd}</b></div>`}<div class="tot"><span>${t.total}</span><span>${fmt(k.total)} ${t.iqd}</span></div>${k.all?'':`<small>${t.partial}</small>`}`;
+  const t=T[L],pick=$('cHow').value==='p',ci=+$('cCity').value||0,k=calc();
+  $('addrBox').hidden=pick;
+  $('sums').innerHTML=`<div><span>${t.sub}</span><b>${k.sub?fmt(k.sub)+' '+t.iqd:'—'}</b></div>${k.disc?`<div class="disc"><span>${t.disc}</span><b>− ${fmt(k.disc)} ${t.iqd}</b></div>`:''}${pick?'':`<div><span>${t.deliv}</span><b>${k.fee==null?`<small>${t.delivAsk}</small>`:fmt(k.fee)+' '+t.iqd}</b></div>`}<div class="tot"><span>${t.total}</span><span>${fmt(k.total)} ${t.iqd}</span></div>${k.all?'':`<small>${t.partial}</small>`}${k.sub&&!k.disc?`<small class="hint">${t.discHint(fmt(DISC_MIN-k.sub)+' '+t.iqd)}</small>`:''}${k.disc?`<small>${t.discOk}</small>`:''}`;
   const lines=cart.map(c=>{const p=P(c.id);if(!p)return'';const nm=(p.msg?p.msg[L]:p[L])+(c.note?(p.variants?' ':' (')+c.note+(p.variants?'':')'):'');return t.line(nm,c.n,p.unit?p.unit[L]:'',unitPrice(p,c.note)?kfmt(unitPrice(p,c.note)*c.n):'')}).filter(Boolean);
+  if(k.disc)lines.push(`${t.mDisc} ${kfmt(k.disc)}`);
   if(!pick)lines.push(k.fee==null?`${t.mD}: ${t.delivAsk}`:`${t.mD} ${kfmt(k.fee)}`);
   lines.push(`${t.mT} ${kfmt(k.total)}${k.all?'':' + '+t.partial}`);
-  const o={name:$('cName').value.trim(),city:CITIES[ci][L==='ar'?0:1],pick,branch:b==='k'?t.bK:t.bM,addr:$('cAddr').value.trim()};
-  set('rs-name',o.name);set('rs-addr',o.addr);
-  $('send').href=`https://wa.me/${pick?WA[b]:(D.orderWhatsApp||WA.k)}?text=${encodeURIComponent(t.msg(lines.join('\n'),o))}`;
+  const o={name:$('cName').value.trim(),phone:digits($('cPhone').value),city:CITIES[ci][L==='ar'?0:1],pick,branch:'{BR}',addr:$('cAddr').value.trim()};
+  set('rs-name',o.name);set('rs-addr',o.addr);set('rs-phone',$('cPhone').value.trim());
+  ORDER_TXT=t.msg(lines.join('\n'),o);
 }
 let tt;function toast(s){const e=$('toast'),q=$('qv'),host=q.open?q:document.body;if(e.parentNode!==host)host.appendChild(e);e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
 function openCart(o){$('drawer').classList.toggle('open',o);document.body.classList.toggle('cart-open',o);$('scrim').classList.toggle('on',o)}
@@ -451,8 +468,8 @@ $('items').addEventListener('click',e=>{
   const r=e.target.closest('[data-r]');if(r){cart.splice(+r.dataset.r,1);saveCart();return}
   const q=e.target.closest('[data-cq]');if(q){const c=cart[+q.dataset.cq];c.n=Math.max(1,c.n+ +q.dataset.d);saveCart()}
 });
-['cName','cCity','cHow','cBranch','cAddr'].forEach(id=>{$(id).addEventListener('input',setSend);$(id).addEventListener('change',setSend)});
-$('cName').value=get('rs-name')||'';$('cAddr').value=get('rs-addr')||'';
+['cName','cPhone','cCity','cHow','cAddr'].forEach(id=>{$(id).addEventListener('input',setSend);$(id).addEventListener('change',setSend)});
+$('cName').value=get('rs-name')||'';$('cPhone').value=get('rs-phone')||'';$('cAddr').value=get('rs-addr')||'';
 $('yr').textContent=new Date().getFullYear();
 apply();
 fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;apply();const dp=new URLSearchParams(location.search).get('p');if(dp&&P(dp))openQV(dp,'link')}).catch(()=>{$('grid').innerHTML=`<div class="load">${T[L].err}</div>`});
@@ -463,6 +480,17 @@ async function shareP(id){const p=P(id);if(!p)return;const t=T[L],url='https://r
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b){e.preventDefault();e.stopPropagation();shareP(b.dataset.sh)}},true);
 $('qv').addEventListener('close',()=>{document.title=TITLE;if(!new URLSearchParams(location.search).has('p'))return;if(history.state&&history.state.own)history.back();else history.replaceState(null,'',cleanURL())});
 window.addEventListener('popstate',()=>{const id=new URLSearchParams(location.search).get('p');if(id&&P(id))openQV(id,'pop');else if($('qv').open)$('qv').close()});
+function validOrder(){const t=T[L],pick=$('cHow').value==='p';const chk=[['cName','eName',$('cName').value.trim().length>=2],['cPhone','ePhone',digits($('cPhone').value).length===11],['cAddr','eAddr',pick||$('cAddr').value.trim().length>=3]];let first=null;
+  chk.forEach(([f,e,ok])=>{$(f).classList.toggle('bad',!ok);$(e).hidden=ok;if(!ok&&!first)first=f});
+  if(first){toast(t.errFix);$(first).focus();return false}return true}
+function openBr(mode){brMode=mode;$('brdP').textContent=T[L][mode==='order'?'brOrder':'brAsk'];$('brd').showModal()}
+$('send').addEventListener('click',()=>{if(!cart.length){toast(T[L].empty);return}setSend();if(validOrder())openBr('order')});
+['cName','cPhone','cAddr'].forEach(id=>$(id).addEventListener('input',()=>{if($(id).classList.contains('bad'))validOrder()}));
+$('waFab').addEventListener('click',e=>{e.preventDefault();openBr('ask')});
+$('brd').addEventListener('click',e=>{if(e.target.closest('[data-brclose]')||e.target===$('brd')){$('brd').close();return}
+  const b=e.target.closest('[data-br]');if(!b)return;const k=b.dataset.br,t=T[L],nm=k==='k'?t.bK:t.bM;
+  const txt=brMode==='order'?ORDER_TXT.replace('{BR}',nm):t.askMsg;const url=`https://wa.me/${WA[k]}?text=${encodeURIComponent(txt)}`;
+  $('brd').close();const w=window.open(url,'_blank');if(w)w.opener=null;else location.href=url});
 }
 </script>
 </body>
