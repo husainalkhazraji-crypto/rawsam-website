@@ -403,6 +403,39 @@ on('GET', '/admin/summary', async ({ request, env }) => {
   return json({ today, month, best, wholesale_pending: pending.n });
 });
 
+// reports: every order in a date range, for the Excel export (owner only)
+on('GET', '/admin/export', async ({ request, env, url }) => {
+  await staffUser(request, env, true);
+  const from = int(url.searchParams.get('from')) || 0, to = int(url.searchParams.get('to')) || now() + DAY;
+  const br = url.searchParams.get('branch');
+  const where = ['created_at>=?', 'created_at<?'], args = [from, to];
+  if (br === 'k' || br === 'm') { where.push('branch=?'); args.push(br); }
+  const { results } = await env.DB.prepare(`SELECT * FROM orders WHERE ${where.join(' AND ')} ORDER BY id LIMIT 20000`).bind(...args).all();
+  return json({ orders: results.map(o => orderOut(o, true)), from, to });
+});
+// delete old finished orders (delivered / rejected) — owner must type their password again
+on('POST', '/admin/orders/purge', async ({ request, env }) => {
+  const s = await staffUser(request, env, true); const b = await body(request);
+  const key = 'purge:' + s.id;
+  await guard(env, key);
+  const row = await env.DB.prepare('SELECT pass,salt FROM staff WHERE id=?').bind(s.id).first();
+  if (!(await checkPass(String(b.password || ''), row.salt, row.pass, env))) { await failed(env, key); fail(403, 'bad_password', 'كلمة سر المدير غير صحيحة'); }
+  await cleared(env, key);
+  let before = int(b.before);
+  if (!before || before < 0) fail(400, 'before', 'التاريخ غير صحيح');
+  before = Math.min(before, now());
+  const st = b.include_open ? ['new', 'accepted', 'out', 'delivered', 'rejected'] : ['delivered', 'rejected'];
+  const r = await env.DB.prepare(`DELETE FROM orders WHERE created_at<? AND status IN (${st.map(() => '?').join(',')})`).bind(before, ...st).run();
+  return json({ deleted: r.meta.changes || 0 });
+});
+on('GET', '/admin/orders-count', async ({ request, env, url }) => {
+  await staffUser(request, env, true);
+  const before = int(url.searchParams.get('before')) || now();
+  const r = await env.DB.prepare(`SELECT COUNT(*) n, SUM(status IN ('delivered','rejected')) done FROM orders WHERE created_at<?`).bind(before).first();
+  const all = await env.DB.prepare('SELECT COUNT(*) n FROM orders').first();
+  return json({ before_total: r.n || 0, before_done: r.done || 0, total: all.n || 0 });
+});
+
 // products management
 on('GET', '/admin/products', async ({ request, env }) => {
   await staffUser(request, env);
