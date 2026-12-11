@@ -144,3 +144,6 @@ table.items img{width:40px;height:40px;object-fit:cover;border-radius:8px;vertic
 .rep h3{margin:0}
 .rep .note{color:var(--mut);font-size:14px;margin:0}
 .danger{border:2px solid #f3c7cb}
+
+/* iOS home-screen app: make sure text fields always take touches and show the keyboard */
+input,select,textarea{touch-action:manipulation;-webkit-user-select:text;user-select:text;font-size:16px}
