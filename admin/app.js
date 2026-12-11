@@ -30,17 +30,54 @@ const dt = t => new Date(t * 1000).toLocaleString('ar-IQ', { dateStyle: 'medium'
 const intlPhone = p => '964' + String(p).replace(/^0/, '');
 
 // ---------- sound ----------
+// All tones are generated in the browser (no sound files to download).
 let actx;
-function beep() {
-  if (get('rs-admin-sound') === 'off') return;
+const ctx = () => { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; };
+function tone(c, out, { f, t = 0, d = .2, type = 'sine', v = .3, a = .01, f2 }) {
+  const o = c.createOscillator(), g = c.createGain(), s = c.currentTime + t;
+  o.type = type; o.frequency.setValueAtTime(f, s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + d);
+  g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(v, s + a); g.gain.exponentialRampToValueAtTime(.0001, s + d);
+  o.connect(g).connect(out); o.start(s); o.stop(s + d + .05);
+}
+function noise(c, out, { t = 0, d = .03, v = .3, hp = 2000 }) {
+  const n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0);
+  for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = b; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = v;
+  src.connect(f).connect(g).connect(out); src.start(c.currentTime + t);
+}
+const SOUNDS = {
+  classic: { name: 'الكلاسيكي', play: (c, o) => [0, .25, .5].forEach((t, i) => tone(c, o, { f: i === 2 ? 1175 : 880, t, d: .22, v: .4 })) },
+  typewriter: { name: 'آلة كاتبة', play: (c, o) => {
+    [0, .11, .19, .33, .41, .5, .64, .72, .86, .95, 1.03].forEach(t => { noise(c, o, { t, d: .035, v: .55, hp: 1800 }); tone(c, o, { f: 180, t, d: .04, type: 'square', v: .06 }); });
+    noise(c, o, { t: 1.2, d: .12, v: .35, hp: 600 });
+    [2093, 4186].forEach((f, i) => tone(c, o, { f, t: 1.38, d: 1.1, v: i ? .08 : .28, a: .003 })); } },
+  electronic: { name: 'إلكتروني', play: (c, o) => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(c, o, { f, t: i * .09, d: .12, type: 'square', v: .12 })) },
+  news: { name: 'وميض الأخبار', play: (c, o) => {
+    [[0, .16], [.2, .16], [.4, .9]].forEach(([t, d]) => [392, 494, 587, 784].forEach(f => tone(c, o, { f, t, d, type: 'sawtooth', v: .07, a: .02 })));
+    [[1.5, 330], [1.7, 392], [1.9, 523]].forEach(([t, f]) => tone(c, o, { f, t, d: .5, type: 'triangle', v: .25 }));
+    tone(c, o, { f: 65, t: 0, d: 1.4, type: 'sine', v: .35 }); } },
+  calm: { name: 'هادئة (5 ثواني)', play: (c, o) => {
+    [261.6, 329.6, 392, 523.3].forEach(f => tone(c, o, { f, t: 0, d: 5, v: .07, a: 1.2 }));
+    [784, 659, 523, 659, 784, 1047].forEach((f, i) => tone(c, o, { f, t: .4 + i * .7, d: 1.6, v: .12, a: .01 })); } },
+  doorbell: { name: 'جرس الباب', play: (c, o) => { [[0, 659], [.55, 523]].forEach(([t, f]) => { tone(c, o, { f, t, d: 1.3, v: .35, a: .005 }); tone(c, o, { f: f * 2.01, t, d: .8, v: .06, a: .005 }); }); } },
+  cash: { name: 'صندوق النقود', play: (c, o) => {
+    [0, .06, .12].forEach(t => noise(c, o, { t, d: .05, v: .4, hp: 3000 }));
+    [[.25, 2637], [.25, 3136], [.33, 3951]].forEach(([t, f]) => tone(c, o, { f, t, d: .9, v: .14, a: .002 }));
+    noise(c, o, { t: .25, d: .25, v: .12, hp: 6000 }); } },
+  marimba: { name: 'ماريمبا', play: (c, o) => [523, 659, 784, 659, 880, 784].forEach((f, i) => { tone(c, o, { f, t: i * .15, d: .4, v: .35, a: .003 }); tone(c, o, { f: f * 4, t: i * .15, d: .08, v: .05, a: .002 }); }) },
+  crystal: { name: 'رنين الكريستال', play: (c, o) => [1568, 2093, 2637, 3136].forEach((f, i) => { tone(c, o, { f, t: i * .12, d: 1.8, v: .12, a: .002 }); tone(c, o, { f: f * 1.5, t: i * .12, d: .9, v: .03, a: .002 }); }) },
+};
+function beep(force) {
+  if (!force && get('rs-admin-sound') === 'off') return;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    [0, .25, .5].forEach((d, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = i === 2 ? 1175 : 880;
-      g.gain.setValueAtTime(.0001, actx.currentTime + d); g.gain.exponentialRampToValueAtTime(.4, actx.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + d + .22);
-      o.connect(g).connect(actx.destination); o.start(actx.currentTime + d); o.stop(actx.currentTime + d + .25); });
+    const c = ctx(), g = c.createGain();
+    g.gain.value = Math.max(.05, Math.min(1, +(get('rs-admin-vol') || .8)));
+    g.connect(c.destination);
+    (SOUNDS[force || get('rs-admin-tone')] || SOUNDS.classic).play(c, g);
   } catch {}
 }
-document.addEventListener('click', () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }, { once: true });
+document.addEventListener('click', () => { try { ctx(); } catch {} }, { once: true });
 
 // ---------- auth ----------
 function logout(silent) { if (token) fetch(API + '/auth/logout', { method: 'POST', headers: { authorization: 'Bearer ' + token } }).catch(() => {}); token = null; me = null; set('rs-admin-token', null); clearInterval(poll); if (!silent) toast('تم تسجيل الخروج'); renderLogin(); }
@@ -88,7 +125,7 @@ async function boot() {
 }
 function shell() {
   const owner = me.role === 'owner';
-  const tabs = [['orders', 'الطلبات'], ['products', 'المنتجات'], ...(owner ? [['wholesale', 'الجملة'], ['notify', 'إشعار للزبائن'], ['staff', 'الحسابات']] : []), ['summary', 'الملخص'], ['settings', 'الإعدادات']];
+  const tabs = [['orders', 'الطلبات'], ['products', 'المنتجات'], ...(owner ? [['wholesale', 'الجملة'], ['notify', 'إشعار للزبائن'], ['staff', 'الحسابات'], ['reports', 'التقارير']] : []), ['summary', 'الملخص'], ['settings', 'الإعدادات']];
   $('#app').innerHTML = `<header class="top"><div class="brand"><img src="/admin/icon-192.png" alt="">روسم</div>
     <nav class="tabs">${tabs.map(([k, t]) => `<button class="tab" data-go="${k}">${t}${k === 'orders' ? '<span class="cnt hide" id="ncnt"></span>' : ''}</button>`).join('')}</nav>
     <div class="who">${esc(me.name)} · ${BR[me.branch]}</div></header><main id="main"></main>`;
@@ -96,7 +133,7 @@ function shell() {
   pushBanner();
 }
 function go(v) { view = v; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.go === v)); current = null;
-  ({ orders: viewOrders, products: viewProducts, wholesale: viewWholesale, notify: viewNotify, staff: viewStaff, summary: viewSummary, settings: viewSettings })[v](); }
+  ({ orders: viewOrders, products: viewProducts, wholesale: viewWholesale, notify: viewNotify, staff: viewStaff, summary: viewSummary, settings: viewSettings, reports: viewReports })[v](); }
 function setBadge(n) { newCount = n; const c = $('#ncnt'); if (c) { c.textContent = n; c.classList.toggle('hide', !n); } document.title = (n ? `(${n}) ` : '') + 'روسم — إدارة الطلبات'; if (navigator.setAppBadge) n ? navigator.setAppBadge(n).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {}); }
 
 async function checkNew() {
@@ -421,18 +458,161 @@ async function viewSummary() {
   } catch (e) { $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 
+// ---------- Excel (.xlsx) writer, no libraries ----------
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) { // files: [[name, string]] — stored (no compression)
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const [name, text] of files) {
+    const n = enc.encode(name), d = enc.encode(text), c = crc32(d);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, n.length, true);
+    parts.push(h.buffer, n, d);
+    const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true);
+    e.setUint32(16, c, true); e.setUint32(20, d.length, true); e.setUint32(24, d.length, true); e.setUint16(28, n.length, true); e.setUint32(42, off, true);
+    cen.push(e.buffer, n); off += 30 + n.length + d.length;
+  }
+  const size = cen.reduce((a, x) => a + (x.byteLength ?? x.length), 0);
+  const end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, size, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, end.buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xe = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+const colName = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+function sheetXml(rows, widths) { // rows[0] = header; numbers become number cells
+  const body = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => { const ref = colName(ci) + (ri + 1);
+    if (ri === 0) return `<c r="${ref}" t="inlineStr" s="1"><is><t>${xe(v)}</t></is></c>`;
+    if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}" s="2"><v>${v}</v></c>`;
+    if (v == null || v === '') return '';
+    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`; }).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${rows.length > 1 ? `<autoFilter ref="A1:${colName(rows[0].length - 1)}${rows.length}"/>` : ''}</worksheet>`;
+}
+function workbook(sheets) { // [{name, rows, widths}]
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${xe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4A2FD0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.rows, s.widths)]),
+  ];
+  return zip(files);
+}
+function download(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const xdt = t => { const d = new Date(t * 1000); return `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const dayStart = s => Math.floor(new Date(s + 'T00:00:00').getTime() / 1000);
+const SRC = { app: 'التطبيق', web: 'الموقع' };
+
+function buildReport(list, label) {
+  const done = o => ['accepted', 'out', 'delivered'].includes(o.status);
+  const orders = [['رقم الطلب', 'التاريخ', 'الفرع', 'المصدر', 'الحالة', 'الزبون', 'الهاتف', 'المحافظة', 'الاستلام', 'العنوان', 'المجموع', 'الخصم', 'التوصيل', 'الإجمالي', 'جملة', 'ملاحظة الزبون', 'ملاحظة الفرع', 'آخر تحديث']];
+  const items = [['رقم الطلب', 'التاريخ', 'الفرع', 'الحالة', 'المنتج', 'الخيار', 'الكمية', 'سعر القطعة', 'المجموع']];
+  for (const o of list) {
+    orders.push([o.id, xdt(o.created_at), BR[o.branch] || o.branch, SRC[o.source] || o.source, ST[o.status] || o.status, o.name, o.phone, o.city, o.pick ? 'استلام من الفرع' : 'توصيل', o.addr || '',
+      o.sub, o.disc, o.fee, o.total, o.wholesale ? 'نعم' : '', o.note || '', o.staff_note || '', xdt(o.updated_at || o.created_at)]);
+    for (const it of o.items) items.push([o.id, xdt(o.created_at), BR[o.branch] || o.branch, ST[o.status] || o.status, it.name, it.note || '', it.qty, it.price ?? '', it.line ?? '']);
+  }
+  const sum = [['البند', 'كل الفروع', 'الكرادة', 'المنصور']];
+  const by = f => ['all', 'k', 'm'].map(b => list.filter(o => (b === 'all' || o.branch === b) && f(o)));
+  const add = (name, f, val) => sum.push([name, ...by(f).map(val)]);
+  add('عدد الطلبات المنفّذة (مقبول/خرج/مسلّم)', done, a => a.length);
+  add('مجموع المبيعات قبل الخصم', done, a => a.reduce((x, o) => x + o.sub, 0));
+  add('مجموع الخصومات', done, a => a.reduce((x, o) => x + o.disc, 0));
+  add('مجموع التوصيل', done, a => a.reduce((x, o) => x + o.fee, 0));
+  add('الإجمالي المستلم', done, a => a.reduce((x, o) => x + o.total, 0));
+  add('طلبات الجملة المنفّذة', o => done(o) && o.wholesale, a => a.length);
+  add('طلبات من التطبيق', o => o.source === 'app', a => a.length);
+  add('طلبات من الموقع', o => o.source === 'web', a => a.length);
+  add('طلبات مرفوضة', o => o.status === 'rejected', a => a.length);
+  add('طلبات لم تُنفّذ بعد (جديد)', o => o.status === 'new', a => a.length);
+  sum.push([]); sum.push(['الفترة', label]);
+  const top = {};
+  for (const o of list) if (done(o)) for (const it of o.items) { const k = it.name + (it.note ? ' — ' + it.note : ''); top[k] = top[k] || [0, 0]; top[k][0] += it.qty; top[k][1] += it.line || 0; }
+  const best = [['المنتج', 'الكمية المباعة', 'المبيعات'], ...Object.entries(top).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, v[0], v[1]])];
+  return workbook([
+    { name: 'الملخص', rows: sum, widths: [40, 16, 16, 16] },
+    { name: 'الطلبات', rows: orders, widths: [10, 17, 10, 10, 13, 20, 14, 12, 15, 34, 12, 10, 10, 12, 7, 30, 30, 17] },
+    { name: 'تفاصيل المنتجات', rows: items, widths: [10, 17, 10, 13, 34, 26, 8, 12, 12] },
+    { name: 'الأكثر مبيعاً', rows: best, widths: [44, 14, 14] },
+  ]);
+}
+
+// ---------- reports (owner) ----------
+async function viewReports() {
+  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth(), 1);
+  const old = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+  $('#main').innerHTML = `<div class="rep">
+    <div class="panel" style="display:grid;gap:12px"><h3>تصدير تقرير Excel</h3>
+      <p class="note">يطلع ملف Excel بيه 4 صفحات: الملخص، الطلبات، تفاصيل المنتجات، والأكثر مبيعاً. احفظه على الحاسبة قبل حذف الطلبات القديمة.</p>
+      <div class="grid3"><label>من تاريخ<input type="date" id="rf" value="${ymd(first)}"></label><label>إلى تاريخ<input type="date" id="rt" value="${ymd(now)}"></label>
+      <label>الفرع<select id="rb"><option value="">كل الفروع</option><option value="k">الكرادة</option><option value="m">المنصور</option></select></label></div>
+      <div class="bar" style="margin:0"><button class="btn sm" data-rng="month">هذا الشهر</button><button class="btn sm" data-rng="last">الشهر الماضي</button><button class="btn sm" data-rng="year">هذه السنة</button><button class="btn sm" data-rng="all">كل الطلبات</button></div>
+      <div><button class="btn pri" id="rx">⬇ تحميل ملف Excel</button> <span class="note" id="rm"></span></div></div>
+    <div class="panel danger" style="display:grid;gap:12px"><h3>حذف الطلبات القديمة</h3>
+      <p class="note">يحذف الطلبات المسلّمة والمرفوضة الأقدم من التاريخ المختار، حتى تبقى قاعدة البيانات خفيفة. الطلبات المفتوحة (جديد، مقبول، خرج للتوصيل) ما تنحذف إلا إذا اخترت ذلك. لا يمكن التراجع، فصدّر التقرير أولاً.</p>
+      <div class="grid2"><label>احذف الطلبات الأقدم من<input type="date" id="pb" value="${ymd(old)}"></label>
+        <label>كلمة سر المدير<input type="password" id="pp" autocomplete="current-password" dir="ltr"></label></div>
+      <label class="switch"><input type="checkbox" id="po"> احذف حتى الطلبات المفتوحة الأقدم من هذا التاريخ</label>
+      <label class="switch"><input type="checkbox" id="pe"> صدّرت تقرير هذه الفترة وحفظته</label>
+      <div class="note" id="pc"></div>
+      <div><button class="btn no" id="px" disabled>حذف الطلبات القديمة</button></div><div class="err" id="perr"></div></div></div>`;
+  const rng = { month: () => [first, now], last: () => [new Date(now.getFullYear(), now.getMonth() - 1, 1), new Date(now.getFullYear(), now.getMonth(), 0)], year: () => [new Date(now.getFullYear(), 0, 1), now], all: () => [new Date(2024, 0, 1), now] };
+  document.querySelectorAll('[data-rng]').forEach(b => b.onclick = () => { const [a, z] = rng[b.dataset.rng](); $('#rf').value = ymd(a); $('#rt').value = ymd(z); });
+  $('#rx').onclick = async () => {
+    const f = $('#rf').value, t = $('#rt').value, br = $('#rb').value; if (!f || !t) return toast('اختر التاريخ');
+    $('#rx').disabled = true; $('#rm').textContent = 'جاري التجهيز…';
+    try { const d = await api('GET', `/admin/export?from=${dayStart(f)}&to=${dayStart(t) + 86400}${br ? '&branch=' + br : ''}`);
+      if (!d.orders.length) { $('#rm').textContent = 'لا توجد طلبات بهذه الفترة'; return; }
+      const label = `${f} إلى ${t}${br ? ' — ' + BR[br] : ''}`;
+      download(buildReport(d.orders, label), `Rawsam-report-${f}-to-${t}${br ? '-' + (br === 'k' ? 'Karrada' : 'Mansour') : ''}.xlsx`);
+      $('#rm').textContent = `تم تحميل ${d.orders.length} طلب ✓`;
+    } catch (e) { $('#rm').textContent = e.message; } finally { $('#rx').disabled = false; }
+  };
+  const count = async () => { const b = $('#pb').value; if (!b) return;
+    try { const d = await api('GET', '/admin/orders-count?before=' + dayStart(b)); const n = $('#po').checked ? d.before_total : d.before_done;
+      $('#pc').textContent = `سيتم حذف ${n} طلب من أصل ${d.total} طلب محفوظ.`; $('#pc').dataset.n = n; } catch {} ; ready(); };
+  const ready = () => { $('#px').disabled = !($('#pe').checked && $('#pp').value && +($('#pc').dataset.n || 0) > 0); };
+  $('#pb').onchange = count; $('#po').onchange = count; $('#pe').onchange = ready; $('#pp').oninput = ready; count();
+  $('#px').onclick = async () => {
+    const n = $('#pc').dataset.n; if (!await confirmText(`تأكيد حذف ${n} طلب نهائياً؟`)) return;
+    $('#perr').textContent = ''; $('#px').disabled = true;
+    try { const d = await api('POST', '/admin/orders/purge', { password: $('#pp').value, before: dayStart($('#pb').value), include_open: $('#po').checked });
+      $('#pp').value = ''; $('#pe').checked = false; toast(`تم حذف ${d.deleted} طلب`); count();
+    } catch (e) { $('#perr').textContent = e.message; ready(); }
+  };
+}
+// in-page confirmation (no browser dialogs)
+function confirmText(msg) { return new Promise(res => {
+  modal(`<div style="display:grid;gap:14px"><h3 style="margin:0">${esc(msg)}</h3><p style="margin:0;color:var(--mut)">لا يمكن التراجع عن الحذف.</p>
+    <div style="display:flex;gap:8px"><button class="btn no" id="cy">نعم، احذف</button><button class="btn" id="cn">إلغاء</button></div></div>`);
+  $('#cy').onclick = () => { closeModal(); res(true); }; $('#cn').onclick = () => { closeModal(); res(false); };
+  $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') res(false); });
+}); }
+
 // ---------- settings ----------
 async function viewSettings() {
   const pushOn = window.Notification?.permission === 'granted' && await hasPush();
   $('#main').innerHTML = `<div class="panel" style="max-width:640px;display:grid;gap:14px">
     <div><b>إشعارات الطلبات الجديدة</b><div style="color:var(--mut);font-size:14px">${pushOn ? 'مفعّلة على هذا الجهاز ✓' : 'غير مفعّلة على هذا الجهاز'}</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${pushOn ? '<button class="btn sm" id="tpush">إرسال إشعار تجريبي</button>' : '<button class="btn pri sm" id="epush">تفعيل الإشعارات</button>'}</div></div>
-    <label class="switch"><input type="checkbox" id="snd"${get('rs-admin-sound') === 'off' ? '' : ' checked'}> صوت تنبيه عند وصول طلب جديد (والبرنامج مفتوح)</label>
+    <div><label class="switch"><input type="checkbox" id="snd"${get('rs-admin-sound') === 'off' ? '' : ' checked'}> صوت تنبيه عند وصول طلب جديد (والبرنامج مفتوح)</label>
+      <div class="tones" id="tones">${Object.entries(SOUNDS).map(([k, x]) => `<div class="tone${(get('rs-admin-tone') || 'classic') === k ? ' on' : ''}" data-tone="${k}"><span>${x.name}</span><button class="btn sm" type="button" data-play="${k}" aria-label="تجربة ${x.name}">▶ تجربة</button></div>`).join('')}</div>
+      <label style="margin-top:10px">مستوى الصوت<input type="range" id="vol" min="0.1" max="1" step="0.05" value="${get('rs-admin-vol') || .8}"></label>
+      <div style="color:var(--mut);font-size:13px">اختيار النغمة يخص هذا الجهاز فقط، فكل فرع يكدر يختار نغمته.</div></div>
     <div><b>تثبيت البرنامج على الحاسبة</b><div style="color:var(--mut);font-size:14px">من متصفح Chrome أو Edge: اضغط أيقونة التثبيت بشريط العنوان (أو القائمة ← تثبيت روسم إدارة)، فيصير له أيقونة على سطح المكتب ويفتح مثل البرنامج.</div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="cpw">تغيير كلمة السر</button><button class="btn no" id="lo">تسجيل الخروج</button></div></div>`;
   $('#epush') && ($('#epush').onclick = async () => { await enablePush(); viewSettings(); });
   $('#tpush') && ($('#tpush').onclick = async () => { try { const d = await api('POST', '/admin/push/test'); toast(d.sent ? 'تم الإرسال، انتظر الإشعار' : 'لم يتم الإرسال، أعد التفعيل'); } catch (e) { toast(e.message); } });
   $('#snd').onchange = e => { set('rs-admin-sound', e.target.checked ? null : 'off'); if (e.target.checked) beep(); };
+  $('#tones').onclick = e => {
+    const p = e.target.closest('[data-play]'); if (p) { beep(p.dataset.play); return; }
+    const t = e.target.closest('[data-tone]'); if (!t) return;
+    set('rs-admin-tone', t.dataset.tone); document.querySelectorAll('.tone').forEach(x => x.classList.toggle('on', x === t)); beep(t.dataset.tone); toast('تم اختيار نغمة: ' + SOUNDS[t.dataset.tone].name);
+  };
+  $('#vol').onchange = e => { set('rs-admin-vol', e.target.value); beep(get('rs-admin-tone') || 'classic'); };
   $('#cpw').onclick = () => renderChangePass(false); $('#lo').onclick = () => logout();
 }
 

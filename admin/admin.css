@@ -133,3 +133,14 @@ table.items img{width:40px;height:40px;object-fit:cover;border-radius:8px;vertic
   body.rcpt #invoice-print .inv-head img{width:40px;height:40px}
   @page{margin:10mm}
 }
+
+/* tones */
+.tones{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
+.tone{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 8px 8px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-weight:600}
+.tone.on{border-color:var(--vi);background:var(--vi2);color:var(--vi)}
+.tone.on span::before{content:"✓ "}
+/* reports */
+.rep{display:grid;gap:14px;max-width:760px}
+.rep h3{margin:0}
+.rep .note{color:var(--mut);font-size:14px;margin:0}
+.danger{border:2px solid #f3c7cb}
