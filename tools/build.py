@@ -62,7 +62,7 @@ csp = ("default-src 'self'; "
        f"script-src 'self' {hashes}; "
        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
        "font-src https://fonts.gstatic.com; "
-       "img-src 'self' data:; connect-src 'self'; "
+       "img-src 'self' data: blob:; connect-src 'self'; "
        "object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests")
 (ROOT / '_headers').write_text(f"""/*
   Content-Security-Policy: {csp}
