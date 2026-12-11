@@ -122,17 +122,34 @@ table.items img{width:40px;height:40px;object-fit:cover;border-radius:8px;vertic
 /* print */
 #invoice-print{display:none}
 @media print{
-  body *{visibility:hidden}
-  #invoice-print,#invoice-print *{visibility:visible}
-  #invoice-print{display:block;position:absolute;inset:0 0 auto 0;padding:0;color:#000}
-  #invoice-print .acts,#invoice-print .hist{display:none}
-  #invoice-print .panel{padding:0}
-  body.rcpt #invoice-print{width:72mm;font-size:11px}
-  body.rcpt #invoice-print .inv-meta{grid-template-columns:1fr}
-  body.rcpt #invoice-print table.items img{display:none}
-  body.rcpt #invoice-print .inv-head img{width:40px;height:40px}
-  @page{margin:10mm}
+  html,body{background:#fff!important;min-height:0!important}
+  body.printing>*:not(#invoice-print){display:none!important}
+  body.printing #invoice-print{display:block!important;color:#000}
 }
+.pi{font:12.5px/1.45 "IBM Plex Sans Arabic",Arial,sans-serif;color:#000;padding:12mm 13mm;direction:rtl}
+.pi table{width:100%;border-collapse:collapse}
+.pi-head td{vertical-align:top;padding:0}
+.pi-co{font-size:22px;font-weight:700}
+.pi-sub{font-size:11.5px;color:#333}
+.pi-logo{width:80px;text-align:left}.pi-logo img{width:72px;height:72px;object-fit:contain}
+.pi-title{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid #000;border-bottom:2px solid #000;margin:10px 0;padding:6px 2px;font-size:17px;font-weight:700}
+.pi-date{font-size:12px;font-weight:400}
+.pi-grid{margin:0 0 10px}
+.pi-grid th,.pi-grid td{border:1px solid #000;padding:5px 7px;text-align:right}
+.pi-grid th{background:#eee;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pi-info th{width:15%;white-space:nowrap}
+.pi-items th{white-space:nowrap}
+.pi-items .c,.pi .c{text-align:center;width:1%;white-space:nowrap}
+.pi .m{text-align:left;white-space:nowrap;direction:ltr;unicode-bidi:plaintext}
+.pi-tot{width:55%!important;margin-inline-start:auto}
+.pi-tot th{width:50%}
+.pi-final th,.pi-final td{font-size:15px;font-weight:700;background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pi-note{border:1px solid #000;padding:6px 8px;margin:6px 0;font-size:12px}
+.pi-foot{margin-top:14px;padding-top:6px;border-top:1px solid #000;text-align:center;font-size:11px}
+.pi-rcpt{padding:3mm 4mm;width:80mm;font-size:11px}
+.pi-rcpt .pi-co{font-size:16px}.pi-rcpt .pi-logo{width:48px}.pi-rcpt .pi-logo img{width:44px;height:44px}
+.pi-rcpt .pi-title{font-size:13px}.pi-rcpt .pi-grid th,.pi-rcpt .pi-grid td{padding:3px 4px}
+.pi-rcpt .pi-info th{width:auto}.pi-rcpt .pi-tot{width:100%!important}.pi-rcpt .pi-final th,.pi-rcpt .pi-final td{font-size:13px}
 
 /* tones */
 .tones{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}

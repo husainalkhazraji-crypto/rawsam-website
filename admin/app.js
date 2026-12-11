@@ -134,7 +134,7 @@ function shell() {
 }
 function go(v) { view = v; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.go === v)); current = null;
   ({ orders: viewOrders, products: viewProducts, wholesale: viewWholesale, notify: viewNotify, staff: viewStaff, summary: viewSummary, settings: viewSettings, reports: viewReports })[v](); }
-function setBadge(n) { newCount = n; const c = $('#ncnt'); if (c) { c.textContent = n; c.classList.toggle('hide', !n); } document.title = (n ? `(${n}) ` : '') + 'روسم — إدارة الطلبات'; if (navigator.setAppBadge) n ? navigator.setAppBadge(n).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {}); }
+function setBadge(n) { newCount = n; const c = $('#ncnt'); if (c) { c.textContent = n; c.classList.toggle('hide', !n); } document.title = (n ? `(${n}) ` : '') + baseTitle(); if (navigator.setAppBadge) n ? navigator.setAppBadge(n).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {}); }
 
 async function checkNew() {
   try {
@@ -192,15 +192,15 @@ function renderList() {
   l.querySelectorAll('[data-o]').forEach(b => b.onclick = () => openOrder(+b.dataset.o));
 }
 async function openOrder(id) {
-  try { const d = await api('GET', '/admin/orders/' + id); current = d.order; current._c = d.customer; renderList(); renderOrder(); $('#ol').classList.add('detail'); }
+  try { const d = await api('GET', '/admin/orders/' + id); current = d.order; current._c = d.customer; document.title = baseTitle(); renderList(); renderOrder(); $('#ol').classList.add('detail'); }
   catch (e) { toast(e.message); }
 }
 function invoiceHTML(o, withActions) {
   const items = o.items.map(i => `<tr><td>${i.img ? `<img src="${esc(i.img.replace(/^img\//, '/img/t/').replace('/api/img/u/', '/api/img/t/'))}" alt="">` : ''}${esc(i.name)}${i.note ? ` <b>${esc(i.note)}</b>` : ''}</td>
-    <td class="n">${i.qty}${i.unit ? ' ' + esc(i.unit) : ''}</td><td class="p">${fmt(i.price)}</td><td class="p">${fmt(i.line)}</td></tr>`).join('');
+    <td class="n">${i.qty}</td><td class="p">${fmt(i.price)}</td><td class="p">${fmt(i.line)}</td></tr>`).join('');
   const c = o._c;
   return `<div class="panel" id="inv">
-    <div class="inv-head"><div><button class="btn sm back" data-back>→ رجوع</button><h2>فاتورة طلب #${o.id}</h2><div style="color:var(--mut)">${dt(o.created_at)} · <span class="st st-${o.status}">${ST[o.status]}</span>${o.wholesale ? ' · <b>حساب جملة</b>' : ''}${o.source === 'web' ? ' · من الموقع' : ' · من التطبيق'}</div></div>
+    <div class="inv-head"><div><button class="btn sm back" data-back>→ رجوع</button><h2>رقم الطلب ${o.id}</h2><div style="color:var(--mut)">${dt(o.created_at)} · <span class="st st-${o.status}">${ST[o.status]}</span>${o.wholesale ? ' · <b>حساب جملة</b>' : ''}${o.source === 'web' ? ' · من الموقع' : ' · من التطبيق'}</div></div>
       <div style="text-align:center"><img src="/img/logo-sm.png" alt=""><div style="font-weight:700">روسم تاتو</div></div></div>
     <div class="inv-meta">
       <div><span>الزبون</span><b>${esc(o.name)}</b>${c ? ` <small style="color:var(--mut)">(${c.orders} طلب${c.shop_name ? ' · ' + esc(c.shop_name) : ''})</small>` : ''}</div>
@@ -221,7 +221,7 @@ function invoiceHTML(o, withActions) {
 }
 function actionsHTML(o) {
   const waBtn = `<a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/${intlPhone(o.phone)}?text=${encodeURIComponent(`${WA_MSG[o.status] || 'بخصوص طلبك'} — طلب رقم #${o.id} من روسم تاتو${o.staff_note ? '\n' + o.staff_note : ''}`)}">واتساب الزبون</a>`;
-  const print = `<button class="btn sm" data-print="a4">طباعة A4</button><button class="btn sm" data-print="rcpt">طباعة إيصال</button>`;
+  const print = `<button class="btn sm" data-print="a4">طباعة / PDF</button><button class="btn sm" data-print="rcpt">طباعة إيصال</button>`;
   let main = '';
   if (o.status === 'new') main = `<label>ملاحظة للزبون مع القبول <small>(اختياري)</small><textarea id="snote" maxlength="300" placeholder="مثلاً: سيصل الطلب خلال ساعتين"></textarea></label>
     <div class="quick">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
@@ -233,7 +233,7 @@ function actionsHTML(o) {
 function renderOrder() {
   const o = current; const box = $('#odet'); if (!box) return;
   box.innerHTML = invoiceHTML(o, true);
-  box.querySelector('[data-back]').onclick = () => { current = null; $('#ol').classList.remove('detail'); renderList(); box.innerHTML = '<div class="panel empty">اختر طلباً من القائمة</div>'; };
+  box.querySelector('[data-back]').onclick = () => { current = null; document.title = baseTitle(); $('#ol').classList.remove('detail'); renderList(); box.innerHTML = '<div class="panel empty">اختر طلباً من القائمة</div>'; };
   box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { $('#snote').value = b.dataset.q; });
   box.querySelectorAll('[data-print]').forEach(b => b.onclick = () => printInvoice(b.dataset.print));
   box.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
@@ -245,13 +245,54 @@ function renderOrder() {
     catch (e) { toast(e.message); b.disabled = false; }
   });
 }
-function printInvoice(kind) {
-  const p = $('#invoice-print'); p.innerHTML = invoiceHTML(current, false);
-  document.body.classList.toggle('rcpt', kind === 'rcpt');
-  let st = $('#pagesz'); if (!st) { st = document.createElement('style'); st.id = 'pagesz'; document.head.appendChild(st); }
-  st.textContent = kind === 'rcpt' ? '@page{size:80mm auto;margin:3mm}' : '@page{size:A4;margin:12mm}';
-  setTimeout(() => window.print(), 50);
+const baseTitle = () => current ? `رقم الطلب ${current.id}` : 'روسم — إدارة الطلبات';
+const BRI = { k: { name: 'فرع الكرادة', addr: 'الكرادة داخل، شارع 7 قصور، مول الفرحان', tel: '07702039791' }, m: { name: 'فرع المنصور', addr: 'المنصور، شارع بابل مول، تقاطع نادي الصيد', tel: '07730017778' } };
+const invDate = t => new Date(t * 1000).toLocaleString('ar-IQ-u-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit' });
+const num = n => n == null ? '—' : Number(n).toLocaleString('en-US');
+
+// Printable invoice (A4 or 80mm receipt): bordered tables, one page, no app buttons.
+function printHTML(o, kind) {
+  const b = BRI[o.branch] || { name: BR[o.branch] || '', addr: '', tel: '' };
+  const rows = o.items.map((i, n) => `<tr><td class="c">${n + 1}</td><td>${esc(i.name)}</td>${kind === 'rcpt' ? '' : `<td>${esc(i.note || '')}</td>`}<td class="c">${i.qty}</td><td class="m">${num(i.price)}</td><td class="m">${num(i.line)}</td></tr>`).join('');
+  return `<div class="pi pi-${kind}">
+    <table class="pi-head"><tr>
+      <td><div class="pi-co">روسم تاتو</div><div class="pi-sub">لمستلزمات التاتو</div><div class="pi-sub">${esc(b.name)} · ${esc(b.addr)}</div><div class="pi-sub" dir="ltr" style="text-align:end">${b.tel}</div></td>
+      <td class="pi-logo"><img src="/img/logo-sm.png" alt=""></td></tr></table>
+    <div class="pi-title"><span>رقم الطلب ${o.id}</span><span class="pi-date">${invDate(o.created_at)}</span></div>
+    <table class="pi-grid pi-info">
+      <tr><th>اسم الزبون</th><td>${esc(o.name)}</td><th>رقم الهاتف</th><td dir="ltr" style="text-align:end">${esc(o.phone)}</td></tr>
+      <tr><th>المحافظة</th><td>${esc(o.city)}</td><th>الاستلام</th><td>${o.pick ? 'من ' + esc(b.name) : 'توصيل'}</td></tr>
+      ${o.pick ? '' : `<tr><th>العنوان</th><td colspan="3">${esc(o.addr || '')}</td></tr>`}
+      ${o.wholesale ? '<tr><th>نوع الحساب</th><td colspan="3">حساب جملة</td></tr>' : ''}
+    </table>
+    <table class="pi-grid pi-items"><thead><tr><th class="c">ت</th><th>المادة</th>${kind === 'rcpt' ? '' : '<th>النوع / الحجم</th>'}<th class="c">العدد</th><th class="m">سعر القطعة</th><th class="m">المجموع</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="pi-grid pi-tot">
+      <tr><th>مجموع المواد</th><td class="m">${num(o.sub)} د.ع</td></tr>
+      ${o.disc ? `<tr><th>خصم 3%</th><td class="m">− ${num(o.disc)} د.ع</td></tr>` : ''}
+      <tr><th>التوصيل</th><td class="m">${o.pick ? 'استلام من الفرع' : num(o.fee) + ' د.ع'}</td></tr>
+      <tr class="pi-final"><th>المجموع النهائي</th><td class="m">${num(o.total)} د.ع</td></tr>
+    </table>
+    ${o.partial ? '<div class="pi-note">بعض المواد سعرها غير محدد، يُضاف عند التأكيد.</div>' : ''}
+    ${o.note ? `<div class="pi-note"><b>ملاحظة الزبون:</b> ${esc(o.note)}</div>` : ''}
+    ${o.staff_note ? `<div class="pi-note"><b>ملاحظة:</b> ${esc(o.staff_note)}</div>` : ''}
+    <div class="pi-foot">شكراً لتسوقكم من روسم تاتو · rawsamtattoo.com · الكرادة 07702039791 · المنصور 07730017778</div>
+  </div>`;
 }
+function preparePrint(kind) {
+  if (!current) return false;
+  $('#invoice-print').innerHTML = printHTML(current, kind);
+  document.body.classList.toggle('rcpt', kind === 'rcpt');
+  document.body.classList.add('printing');
+  let st = $('#pagesz'); if (!st) { st = document.createElement('style'); st.id = 'pagesz'; document.head.appendChild(st); }
+  // margin 0 removes the browser's own header/footer (page link, date, page numbers)
+  st.textContent = kind === 'rcpt' ? '@page{size:80mm auto;margin:0}' : '@page{size:A4;margin:0}';
+  document.title = `رقم الطلب ${current.id}`;
+  return true;
+}
+function printInvoice(kind) { if (preparePrint(kind)) setTimeout(() => window.print(), 60); }
+// printing from the phone's share menu / Ctrl+P also gives the clean invoice
+window.addEventListener('beforeprint', () => { if (current && !document.body.classList.contains('printing')) preparePrint('a4'); });
+window.addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.title = (newCount ? `(${newCount}) ` : '') + baseTitle(); });
 
 // ---------- products ----------
 let pq = '', pcat = '';
