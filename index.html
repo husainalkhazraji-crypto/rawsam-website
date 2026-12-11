@@ -472,7 +472,8 @@ $('items').addEventListener('click',e=>{
 $('cName').value=get('rs-name')||'';$('cPhone').value=get('rs-phone')||'';$('cAddr').value=get('rs-addr')||'';
 $('yr').textContent=new Date().getFullYear();
 apply();
-fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;apply();const dp=new URLSearchParams(location.search).get('p');if(dp&&P(dp))openQV(dp,'link')}).catch(()=>{$('grid').innerHTML=`<div class="load">${T[L].err}</div>`});
+const loadJ=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j.products||!j.products.length)throw 0;return j});
+loadJ('/api/products').catch(()=>loadJ('products.json')).then(j=>{D=j;apply();const dp=new URLSearchParams(location.search).get('p');if(dp&&P(dp))openQV(dp,'link')}).catch(()=>{$('grid').innerHTML=`<div class="load">${T[L].err}</div>`});
 document.querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>{const m=b.closest('.bcard').querySelector('.maps');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden))}));
 async function shareP(id){const p=P(id);if(!p)return;const t=T[L],url='https://rawsamtattoo.com/p/'+encodeURIComponent(id),text=t.shareTxt+' '+p[L];
   if(navigator.share){try{await navigator.share({title:p[L],text,url})}catch(e){}return}
@@ -489,7 +490,8 @@ $('send').addEventListener('click',()=>{if(!cart.length){toast(T[L].empty);retur
 $('waFab').addEventListener('click',e=>{e.preventDefault();openBr('ask')});
 $('brd').addEventListener('click',e=>{if(e.target.closest('[data-brclose]')||e.target===$('brd')){$('brd').close();return}
   const b=e.target.closest('[data-br]');if(!b)return;const k=b.dataset.br,t=T[L],nm=k==='k'?t.bK:t.bM;
-  const txt=brMode==='order'?ORDER_TXT.replace('{BR}',nm):t.askMsg;const url=`https://wa.me/${WA[k]}?text=${encodeURIComponent(txt)}`;
+  const txt=brMode==='order'?ORDER_TXT.replace('{BR}',nm):t.askMsg;
+  if(brMode==='order'){try{const ci=+$('cCity').value||0;fetch('/api/orders',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({source:'web',branch:k,name:$('cName').value.trim(),phone:digits($('cPhone').value),city:CITIES[ci][0],pick:$('cHow').value==='p',addr:$('cAddr').value.trim(),items:cart.map(c=>({id:c.id,note:c.note||'',qty:c.n}))})}).catch(()=>{})}catch(e){}}const url=`https://wa.me/${WA[k]}?text=${encodeURIComponent(txt)}`;
   $('brd').close();const w=window.open(url,'_blank');if(w)w.opener=null;else location.href=url});
 }
 </script>
