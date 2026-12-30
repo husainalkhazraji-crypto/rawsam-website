@@ -9,3 +9,6 @@
 
 /img/*
   Cache-Control: public, max-age=604800
+
+/admin/*
+  Cache-Control: no-cache
