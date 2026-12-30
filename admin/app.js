@@ -134,6 +134,8 @@ function shell() {
   api('GET', '/admin/stock').then(d => { srows = d.rows; stockBadge(); }).catch(() => {});
 }
 function go(v) { view = v; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.go === v)); current = null;
+  try { document.querySelector('.tab.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch {}
+  window.scrollTo(0, 0);
   ({ orders: viewOrders, clients: viewClients, stock: viewStock, products: viewProducts, wholesale: viewWholesale, notify: viewNotify, staff: viewStaff, summary: viewSummary, settings: viewSettings, reports: viewReports })[v](); }
 function setBadge(n) { newCount = n; const c = $('#ncnt'); if (c) { c.textContent = n; c.classList.toggle('hide', !n); } document.title = (n ? `(${n}) ` : '') + baseTitle(); if (navigator.setAppBadge) n ? navigator.setAppBadge(n).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {}); }
 

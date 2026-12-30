@@ -177,3 +177,13 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--vi2)}
 .sthumb{width:40px;height:40px;object-fit:cover;border-radius:8px}
 .srow-out td{background:#fdecee}.srow-low td{background:#fff6e0}
 .wcode{font-family:ui-monospace,Consolas,monospace;font-size:16px;letter-spacing:1px}
+
+/* phone: one menu row that scrolls sideways */
+@media (max-width:700px){
+  .top{flex-wrap:nowrap;gap:8px;padding:6px 10px}
+  .top .brand{font-size:0;gap:0}.top .brand img{width:30px;height:30px}
+  .top>:not(.brand):not(.tabs){display:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;min-width:0}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;white-space:nowrap}
+}
