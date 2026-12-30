@@ -508,6 +508,71 @@ on('POST', '/admin/broadcast', async ({ request, env }) => {
   return json({ sent: to.length });
 });
 
+// customer files: every phone that ordered (with or without an account) + every registered account
+let phoneIndexReady = false;
+async function phoneIndex(env) {
+  if (phoneIndexReady) return;
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS orders_phone ON orders(phone, created_at)').run();
+  phoneIndexReady = true;
+}
+const DONE = `status IN ('accepted','out','delivered')`;
+on('GET', '/admin/clients', async ({ request, env, url }) => {
+  const s = await staffUser(request, env); await phoneIndex(env);
+  const q = str(url.searchParams.get('q'), 40).replace(/[%_]/g, '');
+  const br = s.branch === 'all' ? '' : ' AND branch=?';
+  const brArgs = s.branch === 'all' ? [] : [s.branch];
+  const like = q ? ` AND (phone LIKE ? OR name LIKE ?)` : '';
+  const likeArgs = q ? [`%${q}%`, `%${q}%`] : [];
+  const { results: rows } = await env.DB.prepare(`SELECT phone, COUNT(*) n, SUM(CASE WHEN ${DONE} THEN total ELSE 0 END) spent,
+      MIN(created_at) first, MAX(created_at) last, MAX(id) last_id FROM orders WHERE 1=1${br}${like} GROUP BY phone ORDER BY last DESC LIMIT 500`)
+    .bind(...brArgs, ...likeArgs).all();
+  const byPhone = new Map(rows.map(r => [r.phone, { ...r, registered: false }]));
+  // latest name/city for each phone
+  if (rows.length) {
+    const ids = rows.map(r => r.last_id);
+    for (let i = 0; i < ids.length; i += 90) {
+      const part = ids.slice(i, i + 90);
+      const { results } = await env.DB.prepare(`SELECT phone,name,city FROM orders WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all();
+      for (const o of results) Object.assign(byPhone.get(o.phone) || {}, { name: o.name, city: o.city });
+    }
+  }
+  // registered accounts (owner / all-branch staff also see accounts that never ordered)
+  const { results: accs } = await env.DB.prepare(`SELECT id,phone,name,city,w_status,shop_name,created_at FROM customers WHERE 1=1${like} ORDER BY id DESC LIMIT 500`).bind(...likeArgs).all();
+  for (const a of accs) {
+    const r = byPhone.get(a.phone);
+    if (r) Object.assign(r, { registered: true, account_id: a.id, w_status: a.w_status, shop_name: a.shop_name, acc_name: a.name });
+    else if (s.branch === 'all') byPhone.set(a.phone, { phone: a.phone, name: a.name, city: a.city, n: 0, spent: 0, first: null, last: a.created_at, registered: true, account_id: a.id, w_status: a.w_status, shop_name: a.shop_name });
+  }
+  const list = [...byPhone.values()].sort((x, y) => (y.last || 0) - (x.last || 0));
+  return json({ clients: list.slice(0, 500), total: list.length });
+});
+on('GET', '/admin/clients/:phone', async ({ request, env, params }) => {
+  const s = await staffUser(request, env); await phoneIndex(env);
+  const phone = String(params.phone || '').replace(/\D/g, '').slice(0, 11);
+  if (phone.length !== 11) fail(400, 'phone', 'رقم غير صحيح');
+  const br = s.branch === 'all' ? '' : ' AND branch=?';
+  const { results } = await env.DB.prepare(`SELECT * FROM orders WHERE phone=?${br} ORDER BY id DESC LIMIT 300`).bind(phone, ...(s.branch === 'all' ? [] : [s.branch])).all();
+  const acc = await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,city,addr,created_at FROM customers WHERE phone=?').bind(phone).first();
+  if (!results.length && !(acc && s.branch === 'all')) fail(404, 'nf', 'لا يوجد زبون بهذا الرقم');
+  const orders = results.map(o => orderOut(o, true));
+  const done = orders.filter(o => ['accepted', 'out', 'delivered'].includes(o.status));
+  const addrs = [...new Set(orders.filter(o => !o.pick && o.addr).map(o => `${o.city} — ${o.addr}`))].slice(0, 10);
+  const top = {};
+  for (const o of done) for (const it of o.items) { const k = it.name + (it.note ? ' — ' + it.note : ''); top[k] = (top[k] || 0) + it.qty; }
+  return json({
+    phone, account: acc || null,
+    name: orders[0]?.name || acc?.name || '', city: orders[0]?.city || acc?.city || '',
+    stats: { orders: orders.length, done: done.length, rejected: orders.filter(o => o.status === 'rejected').length,
+      spent: done.reduce((a, o) => a + o.total, 0), disc: done.reduce((a, o) => a + o.disc, 0),
+      first: orders.length ? orders[orders.length - 1].created_at : null, last: orders[0]?.created_at || null,
+      branches: { k: orders.filter(o => o.branch === 'k').length, m: orders.filter(o => o.branch === 'm').length },
+      sources: { app: orders.filter(o => o.source === 'app').length, web: orders.filter(o => o.source === 'web').length } },
+    addresses: addrs,
+    top: Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name, qty]) => ({ name, qty })),
+    orders: orders.map(o => ({ id: o.id, created_at: o.created_at, status: o.status, branch: o.branch, source: o.source, total: o.total, count: o.items.reduce((a, i) => a + i.qty, 0) })),
+  });
+});
+
 // wholesale customers
 on('GET', '/admin/customers', async ({ request, env, url }) => {
   await staffUser(request, env, true);
