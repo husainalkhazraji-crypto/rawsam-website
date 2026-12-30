@@ -80,7 +80,7 @@ async function session(request, env, kind) {
 }
 async function customer(request, env, required = true) {
   const uid = await session(request, env, 'c');
-  const c = uid ? await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,city,addr,created_at FROM customers WHERE id=?').bind(uid).first() : null;
+  const c = uid ? await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,shop_addr,city,addr,created_at FROM customers WHERE id=?').bind(uid).first() : null;
   if (!c && required) fail(401, 'auth', 'سجّل الدخول أولاً');
   return c;
 }
@@ -166,6 +166,38 @@ async function priceCart(env, items, { wholesale, pick, member = false, freeShip
   const free = !pick && freeShip && !wholesale;
   const fee = pick || free ? 0 : DELIVERY;
   return { lines, sub, disc, fee, total: sub - disc + fee, partial, free_ship: free, take };
+}
+
+// ---------- wholesale invitation codes ----------
+// one-time codes the owner hands to shop owners; unused codes stop working after 7 days.
+// An account that already used a code stays wholesale — the expiry only applies to unused codes.
+const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
+const CODE_DAYS = 7;
+const normCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^RW/, '');
+function newCode() {
+  const b = crypto.getRandomValues(new Uint8Array(6));
+  return 'RW-' + [...b].map(x => CODE_ABC[x % CODE_ABC.length]).join('');
+}
+function clientIp(request) { return request.headers.get('cf-connecting-ip') || 'x'; }
+// reserve the code before the account is saved, so two people can never use the same code
+async function claimCode(env, request, raw) {
+  const ipKey = 'wc:' + clientIp(request);
+  await guard(env, ipKey);
+  const n = normCode(raw);
+  if (n.length !== 6) { await failed(env, ipKey); fail(400, 'w_code', 'اكتب كود الدعوة الذي حصلت عليه من روسم'); }
+  const code = 'RW-' + n;
+  const r = await env.DB.prepare('UPDATE wholesale_codes SET used_by=0, used_at=? WHERE code=? AND used_by IS NULL AND cancelled=0 AND expires_at>?').bind(now(), code, now()).run();
+  if (!r.meta.changes) { await failed(env, ipKey); fail(400, 'w_code', 'كود الدعوة غير صحيح أو مستخدم أو منتهي، تواصل مع روسم'); }
+  await cleared(env, ipKey);
+  return code;
+}
+const releaseCode = (env, code) => env.DB.prepare('UPDATE wholesale_codes SET used_by=NULL, used_at=NULL WHERE code=? AND used_by=0').bind(code).run();
+const bindCode = (env, code, id) => env.DB.prepare('UPDATE wholesale_codes SET used_by=? WHERE code=?').bind(id, code).run();
+function shopFields(b) {
+  const shop = str(b.shop_name, 80), addr = str(b.shop_addr, 200);
+  if (shop.length < 2) fail(400, 'shop_name', 'اكتب اسم المحل');
+  if (addr.length < 3) fail(400, 'shop_addr', 'اكتب عنوان المحل');
+  return { shop, addr };
 }
 
 // ---------- customer perks ----------
@@ -274,11 +306,18 @@ on('POST', '/auth/register', async ({ request, env }) => {
   if (name.length < 2) fail(400, 'name', 'اكتب الاسم');
   if (pass.length < 6 || pass.length > 100) fail(400, 'password', 'كلمة السر يجب أن تكون 6 أحرف على الأقل');
   if (await env.DB.prepare('SELECT 1 FROM customers WHERE phone=?').bind(phone).first()) fail(409, 'exists', 'هذا الرقم مسجّل مسبقاً، سجّل الدخول');
-  const salt = rand(16), wreq = b.wholesale ? 'pending' : null;
-  const r = await env.DB.prepare('INSERT INTO customers(phone,name,pass,salt,w_status,shop_name,city,addr,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
-    .bind(phone, name, await hashPass(pass, salt, env), salt, wreq, str(b.shop_name, 80) || null, str(b.city, 40) || null, str(b.addr, 200) || null, now()).run();
+  const salt = rand(16);
+  let shop = null, code = null;
+  if (b.wholesale) { shop = shopFields(b); code = await claimCode(env, request, b.wholesale_code); }
+  let r;
+  try {
+    r = await env.DB.prepare('INSERT INTO customers(phone,name,pass,salt,w_status,shop_name,shop_addr,w_code,city,addr,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(phone, name, await hashPass(pass, salt, env), salt, code ? 'approved' : null, shop ? shop.shop : null, shop ? shop.addr : null, code,
+        str(b.city, 40) || null, str(b.addr, 200) || null, now()).run();
+  } catch (e) { if (code) await releaseCode(env, code); throw e; }
   const id = r.meta.last_row_id;
-  return json({ token: await newSession(env, 'c', id, 180), customer: { id, phone, name, w_status: wreq } }, 201);
+  if (code) await bindCode(env, code, id);
+  return json({ token: await newSession(env, 'c', id, 180), customer: { id, phone, name, w_status: code ? 'approved' : null, shop_name: shop ? shop.shop : null } }, 201);
 });
 on('POST', '/auth/login', async ({ request, env }) => {
   const b = await body(request); const phone = digits(b.phone); const key = 'c:' + phone;
@@ -343,8 +382,11 @@ on('POST', '/me/password', async ({ request, env }) => {
 on('POST', '/me/wholesale', async ({ request, env }) => {
   const c = await customer(request, env); const b = await body(request);
   if (c.w_status === 'approved') return json({ w_status: 'approved' });
-  await env.DB.prepare(`UPDATE customers SET w_status='pending', shop_name=COALESCE(?,shop_name) WHERE id=?`).bind(str(b.shop_name, 80) || null, c.id).run();
-  return json({ w_status: 'pending' });
+  const shop = shopFields(b);
+  const code = await claimCode(env, request, b.wholesale_code);
+  await env.DB.prepare(`UPDATE customers SET w_status='approved', shop_name=?, shop_addr=?, w_code=? WHERE id=?`).bind(shop.shop, shop.addr, code, c.id).run();
+  await bindCode(env, code, c.id);
+  return json({ w_status: 'approved' });
 });
 // Apple requires in-app account deletion
 on('DELETE', '/me', async ({ request, env }) => {
@@ -643,6 +685,31 @@ on('POST', '/admin/broadcast', async ({ request, env }) => {
   return json({ sent: to.length });
 });
 
+// wholesale invitation codes (owner)
+on('GET', '/admin/wcodes', async ({ request, env }) => {
+  await staffUser(request, env, true);
+  const { results } = await env.DB.prepare(`SELECT w.*, c.name c_name, c.phone c_phone, c.shop_name c_shop FROM wholesale_codes w
+    LEFT JOIN customers c ON c.id=w.used_by AND w.used_by>0 ORDER BY w.created_at DESC LIMIT 300`).all();
+  const t = now();
+  return json({ codes: results.map(r => ({ code: r.code, note: r.note, created_at: r.created_at, expires_at: r.expires_at, used_at: r.used_by !== null ? r.used_at : null,
+    status: r.used_by !== null ? 'used' : r.cancelled ? 'cancelled' : r.expires_at <= t ? 'expired' : 'active',
+    customer: r.used_by > 0 ? { name: r.c_name, phone: r.c_phone, shop: r.c_shop } : null })), days: CODE_DAYS });
+});
+on('POST', '/admin/wcodes', async ({ request, env }) => {
+  const s = await staffUser(request, env, true); const b = await body(request);
+  for (let i = 0; i < 5; i++) {
+    const code = newCode(), t = now();
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO wholesale_codes(code,note,created_by,created_at,expires_at) VALUES(?,?,?,?,?)').bind(code, str(b.note, 120) || null, s.id, t, t + CODE_DAYS * DAY).run();
+    if (r.meta.changes) return json({ code, expires_at: t + CODE_DAYS * DAY }, 201);
+  }
+  fail(500, 'code', 'تعذّر إنشاء الكود، حاول مرة ثانية');
+});
+on('POST', '/admin/wcodes/:code/cancel', async ({ request, env, params }) => {
+  await staffUser(request, env, true);
+  await env.DB.prepare('UPDATE wholesale_codes SET cancelled=1 WHERE code=? AND used_by IS NULL').bind(str(params.code, 20)).run();
+  return json({ ok: true });
+});
+
 // links shown on the website (owner)
 on('GET', '/admin/links', async ({ request, env }) => {
   await staffUser(request, env, true);
@@ -732,7 +799,7 @@ on('GET', '/admin/clients/:phone', async ({ request, env, params }) => {
   if (phone.length !== 11) fail(400, 'phone', 'رقم غير صحيح');
   const br = s.branch === 'all' ? '' : ' AND branch=?';
   const { results } = await env.DB.prepare(`SELECT * FROM orders WHERE phone=?${br} ORDER BY id DESC LIMIT 300`).bind(phone, ...(s.branch === 'all' ? [] : [s.branch])).all();
-  const acc = await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,city,addr,created_at FROM customers WHERE phone=?').bind(phone).first();
+  const acc = await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,shop_addr,w_code,city,addr,created_at FROM customers WHERE phone=?').bind(phone).first();
   if (!results.length && !(acc && s.branch === 'all')) fail(404, 'nf', 'لا يوجد زبون بهذا الرقم');
   const orders = results.map(o => orderOut(o, true));
   const done = orders.filter(o => ['accepted', 'out', 'delivered'].includes(o.status));
@@ -757,7 +824,7 @@ on('GET', '/admin/clients/:phone', async ({ request, env, params }) => {
 on('GET', '/admin/customers', async ({ request, env, url }) => {
   await staffUser(request, env, true);
   const w = url.searchParams.get('w');
-  const sql = `SELECT id,phone,name,w_status,shop_name,city,created_at,(SELECT COUNT(*) FROM orders WHERE customer_id=customers.id) orders FROM customers
+  const sql = `SELECT id,phone,name,w_status,shop_name,shop_addr,city,created_at,(SELECT COUNT(*) FROM orders WHERE customer_id=customers.id) orders FROM customers
     ${w ? 'WHERE w_status=?' : ''} ORDER BY (w_status='pending') DESC, id DESC LIMIT 300`;
   const { results } = await (w ? env.DB.prepare(sql).bind(w) : env.DB.prepare(sql)).all();
   return json({ customers: results });
@@ -836,6 +903,9 @@ async function migrate(env) {
   await run('CREATE INDEX IF NOT EXISTS orders_phone ON orders(phone, created_at)');
   await run('ALTER TABLE customers ADD COLUMN free_ship INTEGER NOT NULL DEFAULT 0'); // 0 not yet, 1 available, 2 used
   await run('ALTER TABLE orders ADD COLUMN perk TEXT');
+  await run('CREATE TABLE IF NOT EXISTS wholesale_codes (code TEXT PRIMARY KEY, note TEXT, created_by INTEGER, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, used_by INTEGER, used_at INTEGER, cancelled INTEGER NOT NULL DEFAULT 0)');
+  await run('ALTER TABLE customers ADD COLUMN shop_addr TEXT');
+  await run('ALTER TABLE customers ADD COLUMN w_code TEXT');
   migrated = true;
 }
 
