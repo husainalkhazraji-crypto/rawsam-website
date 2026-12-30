@@ -7,7 +7,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': 
 const fmt = n => n == null ? '—' : Number(n).toLocaleString('en-US') + ' د.ع';
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
-const ST = { new: 'جديد', accepted: 'مقبول', out: 'خرج للتوصيل', delivered: 'تم التسليم', rejected: 'مرفوض' };
+const ST = { new: 'جديد', accepted: 'مقبول', out: 'خرج للتوصيل', delivered: 'تم التسليم', rejected: 'مرفوض', cancelled: 'ألغاه الزبون' };
 const BR = { k: 'الكرادة', m: 'المنصور', all: 'كل الفروع' };
 const QUICK = ['سيصل الطلب خلال ساعتين', 'سيصل الطلب اليوم', 'سيصل الطلب غداً', 'طلبك جاهز للاستلام من الفرع'];
 const WA_MSG = { accepted: 'تم قبول طلبك', out: 'طلبك خرج للتوصيل', delivered: 'تم تسليم طلبك، شكراً لك', rejected: 'نعتذر، تعذّر تنفيذ طلبك' };
@@ -125,7 +125,7 @@ async function boot() {
 }
 function shell() {
   const owner = me.role === 'owner';
-  const tabs = [['orders', 'الطلبات'], ['clients', 'الزبائن'], ['products', 'المنتجات'], ['stock', 'المخزون<span class="cnt hide" id="scnt"></span>'], ...(owner ? [['wholesale', 'الجملة'], ['notify', 'إشعار للزبائن'], ['staff', 'الحسابات'], ['reports', 'التقارير']] : []), ['summary', 'الملخص'], ['settings', 'الإعدادات']];
+  const tabs = [['orders', 'الطلبات'], ['clients', 'الزبائن'], ['products', 'المنتجات'], ['stock', 'المخزون<span class="cnt hide" id="scnt"></span>'], ...(owner ? [['wholesale', 'الجملة'], ['promos', 'أكواد الخصم'], ['notify', 'إشعار للزبائن'], ['staff', 'الحسابات'], ['reports', 'التقارير']] : []), ['summary', 'الملخص'], ['settings', 'الإعدادات']];
   $('#app').innerHTML = `<header class="top"><div class="brand"><img src="/admin/icon-192.png" alt="">روسم</div>
     <nav class="tabs">${tabs.map(([k, t]) => `<button class="tab" data-go="${k}">${t}${k === 'orders' ? '<span class="cnt hide" id="ncnt"></span>' : ''}</button>`).join('')}</nav>
     <div class="who">${esc(me.name)} · ${BR[me.branch]}</div></header><main id="main"></main>`;
@@ -136,7 +136,7 @@ function shell() {
 function go(v) { view = v; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.go === v)); current = null;
   try { document.querySelector('.tab.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch {}
   window.scrollTo(0, 0);
-  ({ orders: viewOrders, clients: viewClients, stock: viewStock, products: viewProducts, wholesale: viewWholesale, notify: viewNotify, staff: viewStaff, summary: viewSummary, settings: viewSettings, reports: viewReports })[v](); }
+  ({ orders: viewOrders, clients: viewClients, stock: viewStock, promos: viewPromos, products: viewProducts, wholesale: viewWholesale, notify: viewNotify, staff: viewStaff, summary: viewSummary, settings: viewSettings, reports: viewReports })[v](); }
 function setBadge(n) { newCount = n; const c = $('#ncnt'); if (c) { c.textContent = n; c.classList.toggle('hide', !n); } document.title = (n ? `(${n}) ` : '') + baseTitle(); if (navigator.setAppBadge) n ? navigator.setAppBadge(n).catch(() => {}) : navigator.clearAppBadge?.().catch(() => {}); }
 
 async function checkNew() {
@@ -178,7 +178,7 @@ async function enablePush() {
 let oq = '';
 function viewOrders() {
   $('#main').innerHTML = `<div class="bar"><input id="oq" type="search" placeholder="ابحث برقم الطلب، اسم الزبون، رقمه أو المبلغ…" value="${esc(oq)}" style="flex:1;min-width:220px;max-width:420px"></div>
-    <div class="bar" id="ofl">${[['new', 'جديدة'], ['open', 'قيد التنفيذ'], ['delivered', 'تم التسليم'], ['rejected', 'مرفوضة'], ['', 'الكل']]
+    <div class="bar" id="ofl">${[['new', 'جديدة'], ['open', 'قيد التنفيذ'], ['delivered', 'تم التسليم'], ['rejected', 'مرفوضة'], ['cancelled', 'ألغاها الزبون'], ['', 'الكل']]
     .map(([k, t]) => `<button class="chip${!oq && filter === k ? ' on' : ''}" data-f="${k}">${t}</button>`).join('')}<button class="btn sm" id="rf">تحديث</button></div>
     <div class="olayout" id="ol"><div class="olist" id="olist"><div class="empty">جاري التحميل…</div></div><div id="odet"><div class="panel empty">اختر طلباً من القائمة</div></div></div>`;
   $('#main').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; oq = ''; viewOrders(); });
@@ -216,7 +216,7 @@ function invoiceHTML(o, withActions) {
       <div style="grid-column:1/-1"><span>${o.pick ? 'الاستلام' : 'العنوان'}</span><b>${o.pick ? 'استلام من فرع ' + BR[o.branch] : esc(o.addr)}</b></div>
     </div>
     <table class="items"><thead><tr><th>المادة</th><th style="text-align:center">العدد</th><th style="text-align:end">السعر</th><th style="text-align:end">المجموع</th></tr></thead><tbody>${items}</tbody></table>
-    <div class="totals"><div><span>مجموع المواد</span><b>${fmt(o.sub)}</b></div>${o.disc ? `<div class="disc"><span>خصم 3%</span><b>− ${fmt(o.disc)}</b></div>` : ''}
+    <div class="totals"><div><span>مجموع المواد</span><b>${fmt(o.sub)}</b></div>${o.disc ? `<div class="disc"><span>${o.promo ? 'خصم كود ' + esc(o.promo) : 'خصم 3%'}</span><b>− ${fmt(o.disc)}</b></div>` : ''}
       <div><span>التوصيل</span><b>${o.pick ? 'استلام من الفرع' : o.free_ship ? '<span style="color:var(--green)">مجاني 🎁 هدية الطلب الثاني</span>' : fmt(o.fee)}</b></div><div class="tot"><span>المجموع النهائي</span><span>${fmt(o.total)}</span></div>
       ${o.partial ? '<small style="color:var(--amber)">بعض المواد سعرها غير محدد، يُضاف عند التأكيد</small>' : ''}</div>
     ${o.note ? `<div class="cnote"><b>ملاحظة الزبون:</b> ${esc(o.note)}</div>` : ''}
@@ -234,6 +234,7 @@ function actionsHTML(o) {
     <div class="row"><button class="btn ok" data-s="accepted">✓ قبول الطلب</button><button class="btn no" data-s="rejected">رفض</button></div>`;
   else if (o.status === 'accepted') main = `<div class="row"><button class="btn pri" data-s="out">${o.pick ? 'جاهز للاستلام' : 'خرج للتوصيل'}</button><button class="btn ok" data-s="delivered">تم التسليم</button><button class="btn no sm" data-s="rejected">إلغاء الطلب</button></div>`;
   else if (o.status === 'out') main = `<div class="row"><button class="btn ok" data-s="delivered">تم التسليم</button></div>`;
+  else if (o.status === 'cancelled') main = `<div class="panel" style="background:#f6f4f0;margin:0">ألغى الزبون هذا الطلب قبل قبوله، وانرجعت الكميات للمخزون.</div>`;
   return `<div class="acts">${main}<div class="row">${waBtn}${print}</div></div>`;
 }
 function renderOrder() {
@@ -274,7 +275,7 @@ function printHTML(o, kind) {
     <table class="pi-grid pi-items"><thead><tr><th class="c">ت</th><th>المادة</th>${kind === 'rcpt' ? '' : '<th>النوع / الحجم</th>'}<th class="c">العدد</th><th class="m">سعر القطعة</th><th class="m">المجموع</th></tr></thead><tbody>${rows}</tbody></table>
     <table class="pi-grid pi-tot">
       <tr><th>مجموع المواد</th><td class="m">${num(o.sub)} د.ع</td></tr>
-      ${o.disc ? `<tr><th>خصم 3%</th><td class="m">− ${num(o.disc)} د.ع</td></tr>` : ''}
+      ${o.disc ? `<tr><th>${o.promo ? 'خصم (كود ' + esc(o.promo) + ')' : 'خصم 3%'}</th><td class="m">− ${num(o.disc)} د.ع</td></tr>` : ''}
       <tr><th>التوصيل</th><td class="m">${o.pick ? 'استلام من الفرع' : o.free_ship ? 'مجاني (هدية)' : num(o.fee) + ' د.ع'}</td></tr>
       <tr class="pi-final"><th>المجموع النهائي</th><td class="m">${num(o.total)} د.ع</td></tr>
     </table>
@@ -474,6 +475,43 @@ async function viewWholesale() {
   } catch (e) { $('#wl').textContent = e.message; }
 }
 
+// ---------- promo codes (owner) ----------
+const dIn = (d, end) => Math.floor(new Date(d + (end ? 'T23:59:59' : 'T00:00:00')).getTime() / 1000) + (end ? 1 : 0);
+async function viewPromos() {
+  const t = new Date(), w = new Date(Date.now() + 7 * 864e5);
+  $('#main').innerHTML = `<div class="panel" style="display:grid;gap:12px;margin-bottom:16px;max-width:820px"><h3 style="margin:0">كود خصم جديد</h3>
+    <p style="margin:0;color:var(--mut);font-size:14px">للمناسبات والعروض. يستخدمه الزبون المسجّل بالتطبيق عند إكمال الطلب. الكود ما ينضاف فوق خصم 3%، الزبون ياخذ الخصم الأكبر. حسابات الجملة ما يشملها.</p>
+    <div class="grid3"><label>الكود (إنگليزي/أرقام)<input id="pc" dir="ltr" placeholder="EID10" maxlength="20" style="text-transform:uppercase"></label>
+      <label>نوع الخصم<select id="pk"><option value="pct">نسبة %</option><option value="amt">مبلغ ثابت (د.ع)</option></select></label>
+      <label>القيمة<input id="pv" type="number" min="1" placeholder="10"></label></div>
+    <div class="grid3"><label>من تاريخ<input id="ps" type="date" value="${ymd(t)}"></label><label>إلى تاريخ<input id="pe" type="date" value="${ymd(w)}"></label>
+      <label>أقل مجموع للطلب (د.ع)<input id="pm" type="number" min="0" value="0"></label></div>
+    <div class="grid3"><label>أقصى عدد استخدام (فارغ = بلا حد)<input id="pu" type="number" min="1" placeholder="مثلاً 100"></label>
+      <label>مرات لكل زبون<input id="pp1" type="number" min="1" value="1"></label><label>ملاحظة<input id="pn" placeholder="عرض العيد" maxlength="120"></label></div>
+    <div><button class="btn pri" id="padd">+ إنشاء الكود</button> <span class="err" id="perr2"></span></div></div>
+    <div id="pl" class="empty">جاري التحميل…</div>`;
+  $('#padd').onclick = async () => {
+    $('#perr2').textContent = '';
+    try { await api('POST', '/admin/promos', { code: $('#pc').value, kind: $('#pk').value, value: +$('#pv').value, starts_at: dIn($('#ps').value), ends_at: dIn($('#pe').value, true),
+        min_sub: +$('#pm').value || 0, max_uses: $('#pu').value, per_customer: +$('#pp1').value || 1, note: $('#pn').value });
+      toast('تم إنشاء الكود ✓'); viewPromos(); } catch (e) { $('#perr2').textContent = e.message; }
+  };
+  try {
+    const d = await api('GET', '/admin/promos'), nowT = Date.now() / 1000;
+    $('#pl').outerHTML = d.promos.length ? `<table class="tbl" id="pl"><thead><tr><th>الكود</th><th>الخصم</th><th>الشروط</th><th>المدة</th><th>الاستخدام</th><th>الحالة</th><th></th></tr></thead><tbody>${d.promos.map(p => {
+      const st = !p.active ? ['موقوف', 'rejected'] : nowT >= p.ends_at ? ['منتهي', 'delivered'] : nowT < p.starts_at ? ['لم يبدأ', 'new'] : (p.max_uses !== null && p.uses >= p.max_uses) ? ['اكتمل', 'delivered'] : ['فعّال', 'accepted'];
+      return `<tr><td><b class="wcode" dir="ltr">${esc(p.code)}</b>${p.note ? `<br><small style="color:var(--mut)">${esc(p.note)}</small>` : ''}</td>
+      <td>${p.kind === 'pct' ? p.value + '%' : fmt(p.value)}</td>
+      <td style="font-size:13px">${p.min_sub ? 'من ' + fmt(p.min_sub) : 'بدون حد أدنى'}<br>${p.per_customer} مرة لكل زبون</td>
+      <td style="font-size:13px">${invDate(p.starts_at).split('،')[0]}<br>إلى ${invDate(p.ends_at - 1).split('،')[0]}</td>
+      <td style="font-size:13px">${p.uses}${p.max_uses !== null ? ' / ' + p.max_uses : ''} استخدام<br><span style="color:var(--mut)">منفّذة ${p.done_orders} · خصم ${fmt(p.done_disc)}</span></td>
+      <td><span class="st st-${st[1]}">${st[0]}</span></td>
+      <td>${p.active ? `<button class="btn no sm" data-pa="${esc(p.code)}" data-v="0">إيقاف</button>` : `<button class="btn ok sm" data-pa="${esc(p.code)}" data-v="1">تفعيل</button>`}</td></tr>`; }).join('')}</tbody></table>`
+      : '<div class="empty" id="pl">لا توجد أكواد بعد.</div>';
+    document.querySelectorAll('[data-pa]').forEach(b => b.onclick = async () => { try { await api('POST', `/admin/promos/${b.dataset.pa}/active`, { active: b.dataset.v === '1' }); viewPromos(); } catch (e) { toast(e.message); } });
+  } catch (e) { $('#pl').textContent = e.message; }
+}
+
 // ---------- stock ----------
 let sview = 'out', sq = '', srows = [];
 async function viewStock() {
@@ -669,11 +707,11 @@ const SRC = { app: 'التطبيق', web: 'الموقع' };
 
 function buildReport(list, label) {
   const done = o => ['accepted', 'out', 'delivered'].includes(o.status);
-  const orders = [['رقم الطلب', 'التاريخ', 'الفرع', 'المصدر', 'الحالة', 'الزبون', 'الهاتف', 'المحافظة', 'الاستلام', 'العنوان', 'المجموع', 'الخصم', 'التوصيل', 'الإجمالي', 'جملة', 'توصيل مجاني (هدية)', 'ملاحظة الزبون', 'ملاحظة الفرع', 'آخر تحديث']];
+  const orders = [['رقم الطلب', 'التاريخ', 'الفرع', 'المصدر', 'الحالة', 'الزبون', 'الهاتف', 'المحافظة', 'الاستلام', 'العنوان', 'المجموع', 'الخصم', 'التوصيل', 'الإجمالي', 'جملة', 'توصيل مجاني (هدية)', 'كود الخصم', 'ملاحظة الزبون', 'ملاحظة الفرع', 'آخر تحديث']];
   const items = [['رقم الطلب', 'التاريخ', 'الفرع', 'الحالة', 'المنتج', 'الخيار', 'الكمية', 'سعر القطعة', 'المجموع']];
   for (const o of list) {
     orders.push([o.id, xdt(o.created_at), BR[o.branch] || o.branch, SRC[o.source] || o.source, ST[o.status] || o.status, o.name, o.phone, o.city, o.pick ? 'استلام من الفرع' : 'توصيل', o.addr || '',
-      o.sub, o.disc, o.fee, o.total, o.wholesale ? 'نعم' : '', o.free_ship ? 'نعم' : '', o.note || '', o.staff_note || '', xdt(o.updated_at || o.created_at)]);
+      o.sub, o.disc, o.fee, o.total, o.wholesale ? 'نعم' : '', o.free_ship ? 'نعم' : '', o.promo || '', o.note || '', o.staff_note || '', xdt(o.updated_at || o.created_at)]);
     for (const it of o.items) items.push([o.id, xdt(o.created_at), BR[o.branch] || o.branch, ST[o.status] || o.status, it.name, it.note || '', it.qty, it.price ?? '', it.line ?? '']);
   }
   const sum = [['البند', 'كل الفروع', 'الكرادة', 'المنصور']];
@@ -689,6 +727,8 @@ function buildReport(list, label) {
   add('طلبات من التطبيق', o => o.source === 'app', a => a.length);
   add('طلبات من الموقع', o => o.source === 'web', a => a.length);
   add('طلبات مرفوضة', o => o.status === 'rejected', a => a.length);
+  add('طلبات ألغاها الزبون', o => o.status === 'cancelled', a => a.length);
+  add('طلبات بكود خصم (منفّذة)', o => done(o) && o.promo, a => a.length);
   add('طلبات لم تُنفّذ بعد (جديد)', o => o.status === 'new', a => a.length);
   sum.push([]); sum.push(['الفترة', label]);
   const top = {};
@@ -696,7 +736,7 @@ function buildReport(list, label) {
   const best = [['المنتج', 'الكمية المباعة', 'المبيعات'], ...Object.entries(top).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, v[0], v[1]])];
   return workbook([
     { name: 'الملخص', rows: sum, widths: [40, 16, 16, 16] },
-    { name: 'الطلبات', rows: orders, widths: [10, 17, 10, 10, 13, 20, 14, 12, 15, 34, 12, 10, 10, 12, 7, 12, 30, 30, 17] },
+    { name: 'الطلبات', rows: orders, widths: [10, 17, 10, 10, 13, 20, 14, 12, 15, 34, 12, 10, 10, 12, 7, 12, 12, 30, 30, 17] },
     { name: 'تفاصيل المنتجات', rows: items, widths: [10, 17, 10, 13, 34, 26, 8, 12, 12] },
     { name: 'الأكثر مبيعاً', rows: best, widths: [44, 14, 14] },
   ]);

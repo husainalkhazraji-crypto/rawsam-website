@@ -53,7 +53,7 @@ main{padding:16px;max-width:1300px;margin:0 auto}
 .ocard .r2{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:13px}
 .st{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700}
 .st-new{background:#fde2e4;color:var(--red)}.st-accepted{background:#e3f6ea;color:var(--green)}.st-out{background:#e8e4ff;color:var(--vi)}
-.st-delivered{background:#eceae6;color:#555}.st-rejected{background:#f3f3f3;color:#888;text-decoration:line-through}
+.st-delivered{background:#eceae6;color:#555}.st-rejected,.st-cancelled{background:#f3f3f3;color:#888;text-decoration:line-through}
 .empty{color:var(--mut);text-align:center;padding:40px 10px}
 
 .panel{background:var(--card);border-radius:18px;padding:18px}
