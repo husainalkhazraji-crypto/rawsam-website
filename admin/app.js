@@ -433,13 +433,35 @@ function editProduct(p) {
 function newSort(cat) { const inCat = products.filter(p => p.cat === cat); return inCat.length ? Math.max(...inCat.map(p => p.sort || 0)) + 1 : 9999; }
 
 // ---------- wholesale ----------
+const WCS = { active: ['فعّال', 'accepted'], used: ['مستخدم', 'out'], expired: ['منتهي', 'delivered'], cancelled: ['ملغي', 'rejected'] };
+async function loadCodes() {
+  try {
+    const d = await api('GET', '/admin/wcodes');
+    $('#wc').outerHTML = d.codes.length ? `<table class="tbl" id="wc"><thead><tr><th>الكود</th><th>لمن</th><th>الحالة</th><th>التفاصيل</th><th></th></tr></thead><tbody>${d.codes.map(c => `<tr>
+      <td><b class="wcode" dir="ltr">${esc(c.code)}</b></td><td>${esc(c.note || '—')}</td>
+      <td><span class="st st-${WCS[c.status][1]}">${WCS[c.status][0]}</span></td>
+      <td style="font-size:13px">${c.status === 'used' ? (c.customer ? `${esc(c.customer.shop || '')} · ${esc(c.customer.name)} · <span dir="ltr">${esc(c.customer.phone)}</span><br>` : '') + `<span style="color:var(--mut)">${invDate(c.used_at)}</span>`
+        : c.status === 'active' ? `<span style="color:var(--mut)">ينتهي ${invDate(c.expires_at)}</span>` : `<span style="color:var(--mut)">أُنشئ ${invDate(c.created_at)}</span>`}</td>
+      <td style="white-space:nowrap">${c.status === 'active' ? `<button class="btn sm" data-cp="${esc(c.code)}">نسخ</button> <a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`هلا بيك 🌟\nكود الدعوة لحساب الجملة بتطبيق روسم تاتو:\n${c.code}\n\nمن تطبيق روسم ← حسابي ← اختر "عندي محل وأريد أسعار الجملة"، واكتب اسم المحل وعنوانه والكود.\nالكود يُستخدم مرة وحدة وينتهي بعد ${d.days} أيام.`)}">واتساب</a> <button class="btn no sm" data-cx="${esc(c.code)}">إلغاء</button>` : ''}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty" id="wc">لا توجد أكواد بعد.</div>';
+    document.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cp); toast('تم نسخ الكود ✓'); } catch { toast(b.dataset.cp); } });
+    document.querySelectorAll('[data-cx]').forEach(b => b.onclick = async () => { if (!await confirmText(`إلغاء الكود ${b.dataset.cx}؟`)) return; try { await api('POST', `/admin/wcodes/${b.dataset.cx}/cancel`); toast('تم إلغاء الكود'); loadCodes(); } catch (e) { toast(e.message); } });
+  } catch (e) { const el = $('#wc'); if (el) el.textContent = e.message; }
+}
 async function viewWholesale() {
-  $('#main').innerHTML = `<div class="bar"><b>حسابات الجملة</b></div><div id="wl" class="empty">جاري التحميل…</div>`;
+  $('#main').innerHTML = `<div class="panel" style="display:grid;gap:10px;margin-bottom:16px"><h3 style="margin:0">أكواد الدعوة للجملة</h3>
+      <p style="margin:0;color:var(--mut);font-size:14px">سوّ كود وأرسله لصاحب المحل. يسجّل بيه من التطبيق ويتفعّل حسابه جملة مباشرة. الكود يُستخدم مرة وحدة، وإذا ما انستخدم خلال 7 أيام يتوقف (الحسابات اللي سجلت بيه تبقى مفعّلة).</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="wnote" placeholder="لمن هذا الكود؟ (مثلاً: استوديو أحمد - الحلة)" style="flex:1;min-width:220px" maxlength="120"><button class="btn pri" id="wnew">+ إنشاء كود دعوة</button></div>
+      <div id="wc" class="empty">جاري التحميل…</div></div>
+    <div class="bar"><b>حسابات الجملة</b></div><div id="wl" class="empty">جاري التحميل…</div>`;
+  $('#wnew').onclick = async () => { $('#wnew').disabled = true;
+    try { const d = await api('POST', '/admin/wcodes', { note: $('#wnote').value.trim() }); $('#wnote').value = ''; toast('الكود الجديد: ' + d.code); loadCodes(); } catch (e) { toast(e.message); } finally { $('#wnew').disabled = false; } };
+  loadCodes();
   try {
     const d = await api('GET', '/admin/customers');
     const list = d.customers.filter(c => c.w_status);
     $('#wl').outerHTML = list.length ? `<table class="tbl"><thead><tr><th>الاسم</th><th>المحل</th><th>الرقم</th><th>الطلبات</th><th>الحالة</th><th></th></tr></thead><tbody>${list.map(c => `<tr>
-      <td>${esc(c.name)}</td><td>${esc(c.shop_name || '—')}</td><td dir="ltr">${esc(c.phone)}</td><td>${c.orders}</td>
+      <td>${esc(c.name)}</td><td>${esc(c.shop_name || '—')}${c.shop_addr ? `<br><small style="color:var(--mut)">${esc(c.shop_addr)}</small>` : ''}</td><td dir="ltr">${esc(c.phone)}</td><td>${c.orders}</td>
       <td><span class="st st-${c.w_status === 'approved' ? 'accepted' : c.w_status === 'pending' ? 'new' : 'rejected'}">${{ approved: 'موافق عليه', pending: 'بانتظار الموافقة', rejected: 'مرفوض' }[c.w_status]}</span></td>
       <td style="white-space:nowrap">${c.w_status !== 'approved' ? `<button class="btn ok sm" data-w="${c.id}" data-s="approved">موافقة</button>` : ''} ${c.w_status !== 'rejected' ? `<button class="btn no sm" data-w="${c.id}" data-s="rejected">${c.w_status === 'approved' ? 'إلغاء الجملة' : 'رفض'}</button>` : ''}</td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">لا توجد طلبات حساب جملة بعد. صاحب المحل يطلبها من التطبيق.</div>';
@@ -517,7 +539,7 @@ async function openClient(phone) {
       <div class="panel chead"><div><h2 style="margin:0">${esc(c.name || '—')}</h2>
         <div style="color:var(--mut)"><span dir="ltr">${esc(c.phone)}</span> · ${esc(c.city || '')}</div></div>
         <div class="row">${a ? `<span class="st st-accepted">حساب مسجّل منذ ${new Date(a.created_at * 1000).toLocaleDateString('ar-IQ-u-nu-latn')}</span>` : '<span class="st st-delivered">يطلب بدون حساب</span>'}
-        ${a?.w_status ? `<span class="st st-out">${WS[a.w_status]}${a.shop_name ? ' · ' + esc(a.shop_name) : ''}</span>` : ''}
+        ${a?.w_status ? `<span class="st st-out">${WS[a.w_status]}${a.shop_name ? ' · ' + esc(a.shop_name) : ''}${a.shop_addr ? ' · ' + esc(a.shop_addr) : ''}${a.w_code ? ' · كود ' + esc(a.w_code) : ''}</span>` : ''}
         <a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/${intlPhone(c.phone)}">واتساب</a><a class="btn sm" href="tel:${esc(c.phone)}">اتصال</a></div></div>
       <div class="stats">
         <div class="stat"><span>مجموع المشتريات</span><b>${fmt(st.spent)}</b></div>
