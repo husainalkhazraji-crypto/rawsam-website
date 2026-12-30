@@ -12,7 +12,7 @@ const VAPID_PUBLIC = 'BKPW3k7RXYEM6DozubIWFSM5BAcB2wDWAiRIwasw2YrQzeP5ROg01XALg-
 const KURDISTAN = ['أربيل', 'دهوك', 'السليمانية', 'حلبجة'];
 const CITIES = ['بغداد', 'البصرة', 'نينوى', 'كركوك', 'النجف', 'كربلاء', 'بابل', 'الأنبار', 'ديالى', 'صلاح الدين', 'واسط', 'ذي قار', 'ميسان', 'المثنى', 'القادسية'];
 const BRANCHES = { k: 'الكرادة', m: 'المنصور' };
-const STATUSES = ['new', 'accepted', 'out', 'delivered', 'rejected'];
+const STATUSES = ['new', 'accepted', 'out', 'delivered', 'rejected', 'cancelled']; // cancelled = by the customer, before the branch accepted
 const DISC_MIN = 100000, DISC_RATE = 0.03, DELIVERY = 5000;
 const DAY = 86400;
 
@@ -129,7 +129,7 @@ function effectiveInStock(p) {
 const vItems = p => p.variants ? p.variants.groups.flatMap(g => g.items.map(x => typeof x === 'string' ? { n: x } : x)) : [];
 
 // price a cart on the server — never trust prices sent by the client
-async function priceCart(env, items, { wholesale, pick, member = false, freeShip = false }) {
+async function priceCart(env, items, { wholesale, pick, member = false, freeShip = false, promo = null }) {
   if (!Array.isArray(items) || !items.length) fail(400, 'empty', 'السلة فارغة');
   if (items.length > 80) fail(400, 'too_many', 'عدد المنتجات كبير');
   const prods = new Map((await allProducts(env)).map(p => [p.id, p]));
@@ -162,10 +162,23 @@ async function priceCart(env, items, { wholesale, pick, member = false, freeShip
     if (n.qty > left) fail(409, 'stock', `${label}: المتوفر ${left} فقط`);
     take.push({ id: n.p.id, variant: n.k, qty: n.qty });
   }
-  const disc = member && !wholesale && sub >= DISC_MIN ? Math.round(sub * DISC_RATE / 1000) * 1000 : 0;
+  const memberDisc = member && !wholesale && sub >= DISC_MIN ? Math.round(sub * DISC_RATE / 1000) * 1000 : 0;
+  // a promo code does not add on top of the 3%: the customer gets whichever is bigger
+  let promoDisc = 0, promoInfo = null;
+  if (promo) {
+    if (sub < promo.min_sub) promoInfo = { code: promo.code, ok: false, message: `الكود يعمل على الطلبات من ${promo.min_sub.toLocaleString('en-US')} د.ع فما فوق` };
+    else {
+      promoDisc = promo.kind === 'pct' ? Math.round(sub * promo.value / 100 / 250) * 250 : Math.min(promo.value, sub);
+      promoInfo = promoDisc > memberDisc
+        ? { code: promo.code, ok: true, amount: promoDisc, message: `تم تطبيق الكود ${promo.code}` }
+        : { code: promo.code, ok: false, amount: promoDisc, message: 'خصم 3% الحالي أكبر من خصم الكود، فبقي الخصم الأكبر' };
+    }
+  }
+  const usePromo = !!(promoInfo && promoInfo.ok);
+  const disc = usePromo ? promoDisc : memberDisc;
   const free = !pick && freeShip && !wholesale;
   const fee = pick || free ? 0 : DELIVERY;
-  return { lines, sub, disc, fee, total: sub - disc + fee, partial, free_ship: free, take };
+  return { lines, sub, disc, fee, total: sub - disc + fee, partial, free_ship: free, take, promo: promoInfo, promo_used: usePromo ? promo.code : null };
 }
 
 // ---------- wholesale invitation codes ----------
@@ -199,6 +212,67 @@ function shopFields(b) {
   if (addr.length < 3) fail(400, 'shop_addr', 'اكتب عنوان المحل');
   return { shop, addr };
 }
+
+// ---------- promo codes ----------
+const normPromo = v => String(v || '').toUpperCase().replace(/[^A-Z0-9\u0600-\u06FF]/g, '').slice(0, 20);
+// returns the code row if this customer may use it now, otherwise throws a clear message
+async function checkPromo(env, raw, c) {
+  const code = normPromo(raw);
+  if (!code) return null;
+  if (!c) fail(400, 'promo', 'سجّل حساب حتى تستخدم أكواد الخصم');
+  if (c.w_status === 'approved') fail(400, 'promo', 'أكواد الخصم لا تشمل حسابات الجملة');
+  const p = await env.DB.prepare('SELECT * FROM promo_codes WHERE code=?').bind(code).first();
+  const t = now();
+  if (!p || !p.active) fail(400, 'promo', 'كود الخصم غير صحيح');
+  if (t < p.starts_at) fail(400, 'promo', 'كود الخصم لم يبدأ بعد');
+  if (t >= p.ends_at) fail(400, 'promo', 'انتهت صلاحية كود الخصم');
+  if (p.max_uses !== null && p.uses >= p.max_uses) fail(400, 'promo', 'انتهى عدد مرات استخدام هذا الكود');
+  const u = await env.DB.prepare('SELECT COUNT(*) n FROM promo_uses WHERE code=? AND customer_id=?').bind(code, c.id).first();
+  if (u.n >= p.per_customer) fail(400, 'promo', 'استخدمت هذا الكود من قبل');
+  return p;
+}
+// give back what an order took when it is rejected or cancelled: stock, free delivery, promo use
+async function releaseOrder(env, o) {
+  const back = JSON.parse(o.items).filter(l => l.s);
+  for (const l of back) {
+    const p = await env.DB.prepare('SELECT data FROM products WHERE id=?').bind(l.id).first();
+    const variant = p && JSON.parse(p.data).variants ? l.note : '';
+    await env.DB.prepare('UPDATE stock SET qty=qty+?, updated_at=? WHERE product_id=? AND variant=?').bind(l.qty, now(), l.id, variant).run();
+  }
+  if (o.perk === 'free_ship' && o.customer_id) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=? AND free_ship=2').bind(o.customer_id).run();
+  if (o.promo) {
+    const r = await env.DB.prepare('DELETE FROM promo_uses WHERE order_id=?').bind(o.id).run();
+    if (r.meta.changes) await env.DB.prepare('UPDATE promo_codes SET uses=MAX(uses-1,0) WHERE code=?').bind(o.promo).run();
+  }
+}
+
+// ---------- "often bought together" ----------
+let relCache = { t: 0, map: new Map() };
+async function relatedMap(env) {
+  if (Date.now() - relCache.t < 3600e3) return relCache.map;
+  const { results } = await env.DB.prepare(`SELECT items FROM orders WHERE status IN ('accepted','out','delivered','new') AND created_at>? ORDER BY id DESC LIMIT 2000`).bind(now() - 365 * DAY).all();
+  const m = new Map();
+  for (const r of results) {
+    const ids = [...new Set(JSON.parse(r.items).map(l => l.id))];
+    for (const a of ids) for (const b of ids) if (a !== b) {
+      if (!m.has(a)) m.set(a, new Map());
+      m.get(a).set(b, (m.get(a).get(b) || 0) + 1);
+    }
+  }
+  relCache = { t: Date.now(), map: m };
+  return m;
+}
+// products customers bought with this one; filled up with products from the same section
+const relatedHandler = async ({ env, params }) => {
+  const prods = (await allProducts(env)).filter(p => effectiveInStock(p));
+  const me = prods.find(p => p.id === params.id);
+  const m = (await relatedMap(env)).get(params.id) || new Map();
+  const ok = new Set(prods.map(p => p.id));
+  const out = [...m.entries()].filter(([id]) => ok.has(id)).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  if (me) for (const p of prods) if (out.length < 8 && p.id !== me.id && p.cat === me.cat && !out.includes(p.id)) out.push(p.id);
+  for (const p of prods) if (out.length < 8 && p.id !== params.id && !out.includes(p.id) && p.badge === 'offer') out.push(p.id);
+  return json({ ids: out.slice(0, 8) }, 200, { 'cache-control': 'public, max-age=600' });
+};
 
 // ---------- customer perks ----------
 // free delivery once, on the next order after the first delivered order (retail accounts only)
@@ -267,7 +341,7 @@ async function notifyCustomer(env, customerId, title, text, data) {
 const orderOut = (o, full) => {
   const r = { id: o.id, code: o.code, status: o.status, branch: o.branch, branch_name: BRANCHES[o.branch], name: o.name, phone: o.phone, city: o.city,
     pick: !!o.pick, addr: o.addr, note: o.note, items: JSON.parse(o.items), sub: o.sub, disc: o.disc, fee: o.fee, total: o.total,
-    partial: !!o.partial, wholesale: !!o.wholesale, staff_note: o.staff_note, source: o.source, created_at: o.created_at, updated_at: o.updated_at, free_ship: o.perk === 'free_ship' };
+    partial: !!o.partial, wholesale: !!o.wholesale, staff_note: o.staff_note, source: o.source, created_at: o.created_at, updated_at: o.updated_at, free_ship: o.perk === 'free_ship', promo: o.promo || null };
   if (full) r.history = JSON.parse(o.history || '[]');
   return r;
 };
@@ -290,6 +364,7 @@ on('GET', '/products', async ({ request, env }) => {
     app_url: app ? app.value : '',
     categories: cats ? JSON.parse(cats.value) : [], products }, 200, w ? {} : { 'cache-control': 'public, max-age=60' });
 });
+on('GET', '/products/:id/related', relatedHandler);
 
 // uploaded product photos
 on('GET', '/img/:a/:b', async ({ env, params }) => {
@@ -434,7 +509,10 @@ on('DELETE', '/me/favorites/:pid', async ({ request, env, params }) => {
 // ----- orders -----
 on('POST', '/orders/quote', async ({ request, env }) => {
   const c = await customer(request, env, false); const b = await body(request);
-  const { take, ...q } = await priceCart(env, b.items, { wholesale: c && c.w_status === 'approved', pick: !!b.pick, member: !!c, freeShip: await freeShipState(env, c) });
+  let promo = null, promoErr = null;
+  if (b.promo) { try { promo = await checkPromo(env, b.promo, c); } catch (e) { if (e.c === 'promo') promoErr = { code: normPromo(b.promo), ok: false, message: e.message }; else throw e; } }
+  const { take, promo_used, ...q } = await priceCart(env, b.items, { wholesale: c && c.w_status === 'approved', pick: !!b.pick, member: !!c, freeShip: await freeShipState(env, c), promo });
+  if (promoErr) q.promo = promoErr;
   return json(q);
 });
 on('POST', '/orders', async ({ request, env, waitUntil }) => {
@@ -449,15 +527,21 @@ on('POST', '/orders', async ({ request, env, waitUntil }) => {
   const recent = await env.DB.prepare('SELECT COUNT(*) n FROM orders WHERE phone=? AND created_at>?').bind(phone, now() - 3600).first();
   if (recent.n >= 5) fail(429, 'too_many', 'عدد الطلبات كبير، تواصل معنا بالواتساب');
   const wholesale = !!(c && c.w_status === 'approved');
-  const q = await priceCart(env, b.items, { wholesale, pick, member: !!c, freeShip: await freeShipState(env, c) });
+  const promo = b.promo ? await checkPromo(env, b.promo, c) : null;
+  const q = await priceCart(env, b.items, { wholesale, pick, member: !!c, freeShip: await freeShipState(env, c), promo });
+  if (promo && !q.promo_used) fail(400, 'promo', q.promo.message);
+  if (q.promo_used) {
+    const u = await env.DB.prepare('UPDATE promo_codes SET uses=uses+1 WHERE code=? AND active=1 AND (max_uses IS NULL OR uses<max_uses)').bind(q.promo_used).run();
+    if (!u.meta.changes) fail(409, 'promo', 'انتهى عدد مرات استخدام هذا الكود');
+  }
   // use the free delivery exactly once (two orders at the same moment cannot both take it)
   if (q.free_ship) {
     const u = await env.DB.prepare('UPDATE customers SET free_ship=2 WHERE id=? AND free_ship IN (0,1)').bind(c.id).run();
-    if (!u.meta.changes) fail(409, 'perk', 'تغيّر حساب التوصيل، حدّث السلة وحاول مرة ثانية');
+    if (!u.meta.changes) { if (q.promo_used) await env.DB.prepare('UPDATE promo_codes SET uses=MAX(uses-1,0) WHERE code=?').bind(q.promo_used).run(); fail(409, 'perk', 'تغيّر حساب التوصيل، حدّث السلة وحاول مرة ثانية'); }
   }
   let taken = [];
   try { taken = await takeStock(env, q.take); }
-  catch (e) { if (q.free_ship) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=?').bind(c.id).run(); throw e; }
+  catch (e) { if (q.free_ship) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=?').bind(c.id).run(); if (q.promo_used) await env.DB.prepare('UPDATE promo_codes SET uses=MAX(uses-1,0) WHERE code=?').bind(q.promo_used).run(); throw e; }
   const tookKeys = new Set(taken.map(x => x.id + '\u0001' + x.variant));
   // mark lines whose stock was taken, so a rejection gives exactly those back
   const lines = q.lines.map(l => tookKeys.has(l.id + '\u0001' + l.note) || tookKeys.has(l.id + '\u0001') ? { ...l, s: 1 } : l);
@@ -465,15 +549,17 @@ on('POST', '/orders', async ({ request, env, waitUntil }) => {
   const hist = JSON.stringify([{ s: 'new', t }]);
   let r;
   try {
-    r = await env.DB.prepare(`INSERT INTO orders(code,customer_id,source,branch,name,phone,city,pick,addr,note,items,sub,disc,fee,total,partial,wholesale,status,history,created_at,updated_at,perk)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'new',?,?,?,?)`)
+    r = await env.DB.prepare(`INSERT INTO orders(code,customer_id,source,branch,name,phone,city,pick,addr,note,items,sub,disc,fee,total,partial,wholesale,status,history,created_at,updated_at,perk,promo)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'new',?,?,?,?,?)`)
     .bind(code, c ? c.id : null, b.source === 'web' ? 'web' : 'app', branch, name, phone, city, pick ? 1 : 0, pick ? null : addr, note || null,
-      JSON.stringify(lines), q.sub, q.disc, q.fee, q.total, q.partial ? 1 : 0, wholesale ? 1 : 0, hist, t, t, q.free_ship ? 'free_ship' : null).run();
+      JSON.stringify(lines), q.sub, q.disc, q.fee, q.total, q.partial ? 1 : 0, wholesale ? 1 : 0, hist, t, t, q.free_ship ? 'free_ship' : null, q.promo_used).run();
   } catch (e) {
     await giveStock(env, taken);
     if (q.free_ship) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=?').bind(c.id).run();
+    if (q.promo_used) await env.DB.prepare('UPDATE promo_codes SET uses=MAX(uses-1,0) WHERE code=?').bind(q.promo_used).run();
     throw e;
   }
+  if (q.promo_used) await env.DB.prepare('INSERT INTO promo_uses(code,customer_id,order_id,created_at) VALUES(?,?,?,?)').bind(q.promo_used, c.id, r.meta.last_row_id, t).run();
   const o = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(r.meta.last_row_id).first();
   waitUntil(notifyStaff(env, branch));
   if (c) waitUntil(env.DB.prepare('UPDATE customers SET city=?, addr=COALESCE(?,addr) WHERE id=?').bind(city, pick ? null : addr, c.id).run());
@@ -483,6 +569,20 @@ on('GET', '/orders', async ({ request, env }) => {
   const c = await customer(request, env);
   const { results } = await env.DB.prepare('SELECT * FROM orders WHERE customer_id=? ORDER BY id DESC LIMIT 50').bind(c.id).all();
   return json({ orders: results.map(o => orderOut(o)) });
+});
+// the customer cancels before the branch accepts (by the order's secret code, so guests can too)
+on('POST', '/orders/cancel/:code', async ({ env, params, waitUntil }) => {
+  const o = await env.DB.prepare('SELECT * FROM orders WHERE code=?').bind(str(params.code, 20)).first();
+  if (!o) fail(404, 'not_found', 'الطلب غير موجود');
+  if (o.status === 'cancelled') return json({ order: orderOut(o, true) });
+  if (o.status !== 'new') fail(409, 'accepted', 'الفرع بدأ بتجهيز طلبك ولا يمكن إلغاؤه من التطبيق، تواصل مع الفرع بالواتساب');
+  const hist = JSON.parse(o.history || '[]'); hist.push({ s: 'cancelled', t: now(), by: 'الزبون' });
+  const r = await env.DB.prepare(`UPDATE orders SET status='cancelled', history=?, updated_at=? WHERE id=? AND status='new'`).bind(JSON.stringify(hist), now(), o.id).run();
+  if (!r.meta.changes) fail(409, 'accepted', 'الفرع بدأ بتجهيز طلبك ولا يمكن إلغاؤه من التطبيق');
+  await releaseOrder(env, o);
+  waitUntil(notifyStaff(env, o.branch));
+  const u = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(o.id).first();
+  return json({ order: orderOut(u, true) });
 });
 // order status page by secret code (works for website orders without an account)
 on('GET', '/orders/track/:code', async ({ env, params }) => {
@@ -557,22 +657,17 @@ on('POST', '/admin/orders/:id/status', async ({ request, env, params, waitUntil 
   const s = await staffUser(request, env); const b = await body(request);
   const o = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(int(params.id)).first();
   if (!o || (s.branch !== 'all' && o.branch !== s.branch)) fail(404, 'not_found', 'الطلب غير موجود');
-  const to = str(b.status, 20); if (!STATUSES.includes(to) || to === 'new') fail(400, 'status', 'حالة غير صحيحة');
+  const to = str(b.status, 20); if (!STATUSES.includes(to) || to === 'new' || to === 'cancelled') fail(400, 'status', 'حالة غير صحيحة');
   if (o.status === 'rejected') fail(400, 'closed', 'هذا الطلب مرفوض ولا يمكن تغييره');
+  if (o.status === 'cancelled') fail(400, 'closed', 'ألغى الزبون هذا الطلب');
   if (o.status === to) fail(400, 'same', 'الطلب بهذه الحالة أصلاً');
   const note = str(b.note, 300);
   const hist = JSON.parse(o.history || '[]'); hist.push({ s: to, t: now(), by: s.name, note: note || undefined });
-  if (to === 'rejected') {
-    const back = JSON.parse(o.items).filter(l => l.s).map(l => ({ id: l.id, qty: l.qty, note: l.note }));
-    for (const l of back) {
-      const p = await env.DB.prepare('SELECT data FROM products WHERE id=?').bind(l.id).first();
-      const variant = p && JSON.parse(p.data).variants ? l.note : '';
-      await env.DB.prepare('UPDATE stock SET qty=qty+?, updated_at=? WHERE product_id=? AND variant=?').bind(l.qty, now(), l.id, variant).run();
-    }
-    if (o.perk === 'free_ship' && o.customer_id) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=? AND free_ship=2').bind(o.customer_id).run();
-  }
-  await env.DB.prepare('UPDATE orders SET status=?, staff_note=COALESCE(?,staff_note), history=?, updated_at=? WHERE id=?')
-    .bind(to, note || null, JSON.stringify(hist), now(), o.id).run();
+  // only move from the status we read, so a customer cancelling at the same moment wins cleanly
+  const ch = await env.DB.prepare('UPDATE orders SET status=?, staff_note=COALESCE(?,staff_note), history=?, updated_at=? WHERE id=? AND status=?')
+    .bind(to, note || null, JSON.stringify(hist), now(), o.id, o.status).run();
+  if (!ch.meta.changes) fail(409, 'changed', 'تغيّرت حالة الطلب، حدّث الصفحة');
+  if (to === 'rejected') await releaseOrder(env, o);
   waitUntil(notifyCustomer(env, o.customer_id, STATUS_MSG[to], note || `طلب رقم #${o.id}`, { order: o.id }));
   const u = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(o.id).first();
   return json({ order: orderOut(u, true) });
@@ -697,6 +792,36 @@ on('POST', '/admin/broadcast', async ({ request, env }) => {
     await fetch('https://exp.host/--/api/v2/push/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(chunk) }).catch(() => {});
   }
   return json({ sent: to.length });
+});
+
+// promo codes (owner)
+on('GET', '/admin/promos', async ({ request, env }) => {
+  await staffUser(request, env, true);
+  const { results } = await env.DB.prepare('SELECT * FROM promo_codes ORDER BY created_at DESC LIMIT 200').all();
+  const { results: sums } = await env.DB.prepare(`SELECT promo, COUNT(*) n, SUM(disc) disc, SUM(total) total FROM orders WHERE promo IS NOT NULL AND status IN ('accepted','out','delivered') GROUP BY promo`).all();
+  const sm = new Map(sums.map(r => [r.promo, r]));
+  return json({ promos: results.map(p => ({ ...p, done_orders: sm.get(p.code)?.n || 0, done_disc: sm.get(p.code)?.disc || 0, done_total: sm.get(p.code)?.total || 0 })) });
+});
+on('POST', '/admin/promos', async ({ request, env }) => {
+  await staffUser(request, env, true); const b = await body(request);
+  const code = normPromo(b.code);
+  if (code.length < 3) fail(400, 'code', 'الكود لازم يكون 3 أحرف أو أكثر (إنگليزي أو أرقام)');
+  const kind = b.kind === 'amt' ? 'amt' : 'pct';
+  const value = int(b.value);
+  if (!value || value < 1 || (kind === 'pct' && value > 50) || (kind === 'amt' && value > 1000000)) fail(400, 'value', kind === 'pct' ? 'النسبة بين 1 و 50' : 'المبلغ غير صحيح');
+  const starts = int(b.starts_at) || now(), ends = int(b.ends_at);
+  if (!ends || ends <= starts) fail(400, 'dates', 'تاريخ الانتهاء لازم يكون بعد تاريخ البداية');
+  const maxUses = b.max_uses === '' || b.max_uses == null ? null : Math.max(1, int(b.max_uses) || 1);
+  const per = Math.min(100, Math.max(1, int(b.per_customer) || 1));
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO promo_codes(code,kind,value,min_sub,max_uses,per_customer,starts_at,ends_at,active,uses,note,created_at) VALUES(?,?,?,?,?,?,?,?,1,0,?,?)')
+    .bind(code, kind, value, Math.max(0, int(b.min_sub) || 0), maxUses, per, starts, ends, str(b.note, 120) || null, now()).run();
+  if (!r.meta.changes) fail(409, 'exists', 'هذا الكود موجود مسبقاً');
+  return json({ ok: true, code }, 201);
+});
+on('POST', '/admin/promos/:code/active', async ({ request, env, params }) => {
+  await staffUser(request, env, true); const b = await body(request);
+  await env.DB.prepare('UPDATE promo_codes SET active=? WHERE code=?').bind(b.active ? 1 : 0, normPromo(params.code)).run();
+  return json({ ok: true });
 });
 
 // wholesale invitation codes (owner)
@@ -921,6 +1046,10 @@ async function migrate(env) {
   await run('ALTER TABLE customers ADD COLUMN shop_addr TEXT');
   await run('ALTER TABLE customers ADD COLUMN w_code TEXT');
   await run('ALTER TABLE customers ADD COLUMN deleted_at INTEGER');
+  await run('CREATE TABLE IF NOT EXISTS promo_codes (code TEXT PRIMARY KEY, kind TEXT NOT NULL, value INTEGER NOT NULL, min_sub INTEGER NOT NULL DEFAULT 0, max_uses INTEGER, per_customer INTEGER NOT NULL DEFAULT 1, starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1, uses INTEGER NOT NULL DEFAULT 0, note TEXT, created_at INTEGER NOT NULL)');
+  await run('CREATE TABLE IF NOT EXISTS promo_uses (code TEXT NOT NULL, customer_id INTEGER NOT NULL, order_id INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (order_id))');
+  await run('CREATE INDEX IF NOT EXISTS promo_uses_c ON promo_uses(code, customer_id)');
+  await run('ALTER TABLE orders ADD COLUMN promo TEXT');
   migrated = true;
 }
 
