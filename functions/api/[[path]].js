@@ -80,7 +80,7 @@ async function session(request, env, kind) {
 }
 async function customer(request, env, required = true) {
   const uid = await session(request, env, 'c');
-  const c = uid ? await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,shop_addr,city,addr,created_at FROM customers WHERE id=?').bind(uid).first() : null;
+  const c = uid ? await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,shop_addr,city,addr,created_at FROM customers WHERE id=? AND deleted_at IS NULL').bind(uid).first() : null;
   if (!c && required) fail(401, 'auth', 'سجّل الدخول أولاً');
   return c;
 }
@@ -305,7 +305,9 @@ on('POST', '/auth/register', async ({ request, env }) => {
   if (phone.length !== 11) fail(400, 'phone', 'رقم الهاتف يجب أن يكون 11 رقماً');
   if (name.length < 2) fail(400, 'name', 'اكتب الاسم');
   if (pass.length < 6 || pass.length > 100) fail(400, 'password', 'كلمة السر يجب أن تكون 6 أحرف على الأقل');
-  if (await env.DB.prepare('SELECT 1 FROM customers WHERE phone=?').bind(phone).first()) fail(409, 'exists', 'هذا الرقم مسجّل مسبقاً، سجّل الدخول');
+  const old = await env.DB.prepare('SELECT deleted_at FROM customers WHERE phone=?').bind(phone).first();
+  if (old && old.deleted_at) fail(409, 'deleted', 'على هذا الرقم حساب محذوف مؤقتاً. سجّل الدخول بكلمة السر القديمة خلال 30 يوماً من الحذف لاسترجاعه.');
+  if (old) fail(409, 'exists', 'هذا الرقم مسجّل مسبقاً، سجّل الدخول');
   const salt = rand(16);
   let shop = null, code = null;
   if (b.wholesale) { shop = shopFields(b); code = await claimCode(env, request, b.wholesale_code); }
@@ -325,7 +327,13 @@ on('POST', '/auth/login', async ({ request, env }) => {
   const c = await env.DB.prepare('SELECT * FROM customers WHERE phone=?').bind(phone).first();
   if (!c || !(await checkPass(String(b.password || ''), c.salt, c.pass, env))) { await failed(env, key); fail(401, 'bad_login', 'الرقم أو كلمة السر غير صحيحة'); }
   await cleared(env, key);
-  return json({ token: await newSession(env, 'c', c.id, 180), customer: { id: c.id, phone: c.phone, name: c.name, w_status: c.w_status } });
+  let restored = false;
+  if (c.deleted_at) {
+    if (c.deleted_at < now() - GRACE_DAYS * DAY) { await eraseCustomer(env, c.id); fail(401, 'bad_login', 'الرقم أو كلمة السر غير صحيحة'); }
+    await env.DB.prepare('UPDATE customers SET deleted_at=NULL WHERE id=?').bind(c.id).run();
+    restored = true;
+  }
+  return json({ token: await newSession(env, 'c', c.id, 180), customer: { id: c.id, phone: c.phone, name: c.name, w_status: c.w_status }, restored });
 });
 on('POST', '/auth/logout', async ({ request, env }) => {
   const a = request.headers.get('authorization') || '';
@@ -391,13 +399,12 @@ on('POST', '/me/wholesale', async ({ request, env }) => {
 // Apple requires in-app account deletion
 on('DELETE', '/me', async ({ request, env }) => {
   const c = await customer(request, env);
+  const t = now();
   await env.DB.batch([
+    env.DB.prepare('UPDATE customers SET deleted_at=? WHERE id=?').bind(t, c.id),
     env.DB.prepare(`DELETE FROM sessions WHERE kind='c' AND uid=?`).bind(c.id),
-    env.DB.prepare('DELETE FROM favorites WHERE customer_id=?').bind(c.id),
-    env.DB.prepare(`DELETE FROM push_subs WHERE kind='customer' AND uid=?`).bind(c.id),
-    env.DB.prepare('UPDATE orders SET customer_id=NULL WHERE customer_id=?').bind(c.id),
-    env.DB.prepare('DELETE FROM customers WHERE id=?').bind(c.id)]);
-  return json({ ok: true });
+    env.DB.prepare(`DELETE FROM push_subs WHERE kind='customer' AND uid=?`).bind(c.id)]);
+  return json({ ok: true, deleted_at: t, erase_at: t + GRACE_DAYS * DAY });
 });
 on('POST', '/me/push', async ({ request, env }) => {
   const c = await customer(request, env); const b = await body(request); const t = str(b.token, 300);
@@ -524,8 +531,15 @@ on('GET', '/admin/orders', async ({ request, env, url }) => {
   const st = url.searchParams.get('status'); const since = int(url.searchParams.get('since')) || 0;
   const [bf, bp] = branchFilter(s);
   const where = [bf], args = [...bp];
-  if (st && STATUSES.includes(st)) { where.push('status=?'); args.push(st); }
-  if (st === 'open') where.push(`status IN ('new','accepted','out')`);
+  const q = str(url.searchParams.get('q'), 40).replace(/[%_]/g, '');
+  if (q) {
+    const d = q.replace(/[,\s]/g, '').replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x));
+    if (/^\d+$/.test(d)) { where.push('(id=? OR total=? OR phone LIKE ?)'); args.push(+d, +d, `%${d}%`); }
+    else { where.push('name LIKE ?'); args.push(`%${q}%`); }
+  } else {
+    if (st && STATUSES.includes(st)) { where.push('status=?'); args.push(st); }
+    if (st === 'open') where.push(`status IN ('new','accepted','out')`);
+  }
   if (since) { where.push('updated_at>?'); args.push(since); }
   const { results } = await env.DB.prepare(`SELECT * FROM orders WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT 200`).bind(...args).all();
   const nw = await env.DB.prepare(`SELECT COUNT(*) n FROM orders WHERE status='new' AND ${bf}`).bind(...bp).first();
@@ -784,11 +798,11 @@ on('GET', '/admin/clients', async ({ request, env, url }) => {
     }
   }
   // registered accounts (owner / all-branch staff also see accounts that never ordered)
-  const { results: accs } = await env.DB.prepare(`SELECT id,phone,name,city,w_status,shop_name,created_at FROM customers WHERE 1=1${like} ORDER BY id DESC LIMIT 500`).bind(...likeArgs).all();
+  const { results: accs } = await env.DB.prepare(`SELECT id,phone,name,city,w_status,shop_name,created_at,deleted_at FROM customers WHERE 1=1${like} ORDER BY id DESC LIMIT 500`).bind(...likeArgs).all();
   for (const a of accs) {
     const r = byPhone.get(a.phone);
-    if (r) Object.assign(r, { registered: true, account_id: a.id, w_status: a.w_status, shop_name: a.shop_name, acc_name: a.name });
-    else if (s.branch === 'all') byPhone.set(a.phone, { phone: a.phone, name: a.name, city: a.city, n: 0, spent: 0, first: null, last: a.created_at, registered: true, account_id: a.id, w_status: a.w_status, shop_name: a.shop_name });
+    if (r) Object.assign(r, { registered: true, deleted_at: a.deleted_at, account_id: a.id, w_status: a.w_status, shop_name: a.shop_name, acc_name: a.name });
+    else if (s.branch === 'all') byPhone.set(a.phone, { phone: a.phone, name: a.name, city: a.city, n: 0, spent: 0, first: null, last: a.created_at, registered: true, deleted_at: a.deleted_at, account_id: a.id, w_status: a.w_status, shop_name: a.shop_name });
   }
   const list = [...byPhone.values()].sort((x, y) => (y.last || 0) - (x.last || 0));
   return json({ clients: list.slice(0, 500), total: list.length });
@@ -799,7 +813,7 @@ on('GET', '/admin/clients/:phone', async ({ request, env, params }) => {
   if (phone.length !== 11) fail(400, 'phone', 'رقم غير صحيح');
   const br = s.branch === 'all' ? '' : ' AND branch=?';
   const { results } = await env.DB.prepare(`SELECT * FROM orders WHERE phone=?${br} ORDER BY id DESC LIMIT 300`).bind(phone, ...(s.branch === 'all' ? [] : [s.branch])).all();
-  const acc = await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,shop_addr,w_code,city,addr,created_at FROM customers WHERE phone=?').bind(phone).first();
+  const acc = await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,shop_addr,w_code,city,addr,created_at,deleted_at FROM customers WHERE phone=?').bind(phone).first();
   if (!results.length && !(acc && s.branch === 'all')) fail(404, 'nf', 'لا يوجد زبون بهذا الرقم');
   const orders = results.map(o => orderOut(o, true));
   const done = orders.filter(o => ['accepted', 'out', 'delivered'].includes(o.status));
@@ -906,7 +920,28 @@ async function migrate(env) {
   await run('CREATE TABLE IF NOT EXISTS wholesale_codes (code TEXT PRIMARY KEY, note TEXT, created_by INTEGER, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, used_by INTEGER, used_at INTEGER, cancelled INTEGER NOT NULL DEFAULT 0)');
   await run('ALTER TABLE customers ADD COLUMN shop_addr TEXT');
   await run('ALTER TABLE customers ADD COLUMN w_code TEXT');
+  await run('ALTER TABLE customers ADD COLUMN deleted_at INTEGER');
   migrated = true;
+}
+
+// accounts deleted from the app stay restorable for 30 days, then everything personal is removed
+const GRACE_DAYS = 30;
+let lastPurge = 0;
+async function purgeDeleted(env) {
+  if (Date.now() - lastPurge < 3600e3) return;
+  lastPurge = Date.now();
+  const cut = now() - GRACE_DAYS * DAY;
+  const { results } = await env.DB.prepare('SELECT id FROM customers WHERE deleted_at IS NOT NULL AND deleted_at<? LIMIT 200').bind(cut).all();
+  for (const { id } of results) await eraseCustomer(env, id);
+}
+async function eraseCustomer(env, id) {
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM sessions WHERE kind='c' AND uid=?`).bind(id),
+    env.DB.prepare('DELETE FROM favorites WHERE customer_id=?').bind(id),
+    env.DB.prepare('DELETE FROM restock_alerts WHERE customer_id=?').bind(id),
+    env.DB.prepare(`DELETE FROM push_subs WHERE kind='customer' AND uid=?`).bind(id),
+    env.DB.prepare('UPDATE orders SET customer_id=NULL WHERE customer_id=?').bind(id),
+    env.DB.prepare('DELETE FROM customers WHERE id=?').bind(id)]);
 }
 
 export async function onRequest(context) {
@@ -916,6 +951,7 @@ export async function onRequest(context) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400' } });
   if (!env.DB) return err(503, 'not_configured', 'Database not connected');
   try { await migrate(env); } catch (e) { console.error('migrate', e); }
+  try { await purgeDeleted(env); } catch (e) { console.error('purge', e); }
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const m = path.match(r.re); if (!m) continue;
