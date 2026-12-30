@@ -96,18 +96,40 @@ async function staffUser(request, env, ownerOnly = false) {
 const parseP = r => ({ ...JSON.parse(r.data), id: r.id, cat: r.cat, price: r.price, in_stock: !!r.in_stock, created_at: r.created_at,
   _w: { price: r.w_price, min: r.w_min, stock: r.w_stock, prices: r.w_prices ? JSON.parse(r.w_prices) : null }, hidden: !!r.hidden });
 function publicP(p, wholesale) {
-  const { _w, hidden, ...o } = p;
+  const { _w, _stock, hidden, ...o } = p;
+  o.avail = availOf(p);
+  o.in_stock = effectiveInStock(p);
   if (wholesale) o.wholesale = { price: _w.price, min: _w.min, stock: _w.stock, prices: _w.prices };
   return o;
 }
+async function stockMap(env) {
+  const { results } = await env.DB.prepare('SELECT product_id,variant,qty FROM stock').all();
+  const m = new Map();
+  for (const r of results) { if (!m.has(r.product_id)) m.set(r.product_id, {}); m.get(r.product_id)[r.variant] = r.qty; }
+  return m;
+}
 async function allProducts(env, withHidden = false) {
-  const { results } = await env.DB.prepare(`SELECT * FROM products ${withHidden ? '' : 'WHERE hidden=0'} ORDER BY sort, created_at`).all();
-  return results.map(parseP);
+  const [{ results }, sm] = await Promise.all([env.DB.prepare(`SELECT * FROM products ${withHidden ? '' : 'WHERE hidden=0'} ORDER BY sort, created_at`).all(), stockMap(env)]);
+  return results.map(r => { const p = parseP(r); p._stock = sm.get(p.id) || {}; return p; });
+}
+const stockKey = (p, note) => p.variants ? note : '';
+// counts the customer may see: '_' = the product itself, otherwise the variant name
+function availOf(p) {
+  const out = {}; for (const [k, q] of Object.entries(p._stock || {})) out[k || '_'] = Math.max(0, q);
+  return out;
+}
+// false when the shop switched it off, or every tracked choice is at 0
+function effectiveInStock(p) {
+  if (!p.in_stock) return false;
+  const st = p._stock || {};
+  if (!p.variants) return st[''] === undefined || st[''] > 0;
+  const names = vItems(p).map(v => v.n);
+  return !names.length || !names.every(n => st[n] !== undefined && st[n] <= 0);
 }
 const vItems = p => p.variants ? p.variants.groups.flatMap(g => g.items.map(x => typeof x === 'string' ? { n: x } : x)) : [];
 
 // price a cart on the server — never trust prices sent by the client
-async function priceCart(env, items, { wholesale, pick }) {
+async function priceCart(env, items, { wholesale, pick, member = false, freeShip = false }) {
   if (!Array.isArray(items) || !items.length) fail(400, 'empty', 'السلة فارغة');
   if (items.length > 80) fail(400, 'too_many', 'عدد المنتجات كبير');
   const prods = new Map((await allProducts(env)).map(p => [p.id, p]));
@@ -128,9 +150,58 @@ async function priceCart(env, items, { wholesale, pick }) {
     if (unit) sub += unit * qty; else partial = true;
     lines.push({ id: p.id, name: p.msg ? p.msg.ar : p.ar, note, unit: p.unit ? p.unit.ar : '', qty, price: unit || null, line: unit ? unit * qty : null, img: (p.img || [])[0] || '' });
   }
-  const disc = !wholesale && sub >= DISC_MIN ? Math.round(sub * DISC_RATE / 1000) * 1000 : 0;
-  const fee = pick ? 0 : DELIVERY;
-  return { lines, sub, disc, fee, total: sub - disc + fee, partial };
+  // stock: add up the same product/choice across lines, then compare with what is left
+  const need = new Map();
+  for (const l of lines) { const p = prods.get(l.id), k = stockKey(p, l.note); const key = l.id + '\u0001' + k; need.set(key, { p, k, note: l.note, qty: (need.get(key)?.qty || 0) + l.qty }); }
+  const take = [];
+  for (const n of need.values()) {
+    const left = (n.p._stock || {})[n.k];
+    if (left === undefined) continue;
+    const label = n.p.ar + (n.note ? ` (${n.note})` : '');
+    if (left <= 0) fail(409, 'out_of_stock', `${label} نفذ من المخزن`);
+    if (n.qty > left) fail(409, 'stock', `${label}: المتوفر ${left} فقط`);
+    take.push({ id: n.p.id, variant: n.k, qty: n.qty });
+  }
+  const disc = member && !wholesale && sub >= DISC_MIN ? Math.round(sub * DISC_RATE / 1000) * 1000 : 0;
+  const free = !pick && freeShip && !wholesale;
+  const fee = pick || free ? 0 : DELIVERY;
+  return { lines, sub, disc, fee, total: sub - disc + fee, partial, free_ship: free, take };
+}
+
+// ---------- customer perks ----------
+// free delivery once, on the next order after the first delivered order (retail accounts only)
+async function freeShipState(env, c) {
+  if (!c || c.w_status === 'approved') return false;
+  const row = await env.DB.prepare('SELECT free_ship FROM customers WHERE id=?').bind(c.id).first();
+  const st = row ? row.free_ship : 0;
+  if (st === 1) return true;
+  if (st === 2) return false;
+  const d = await env.DB.prepare(`SELECT 1 FROM orders WHERE customer_id=? AND status='delivered' LIMIT 1`).bind(c.id).first();
+  return !!d;
+}
+async function takeStock(env, take) {
+  const done = [];
+  for (const t of take) {
+    const r = await env.DB.prepare('UPDATE stock SET qty=qty-?, updated_at=? WHERE product_id=? AND variant=? AND qty>=?').bind(t.qty, now(), t.id, t.variant, t.qty).run();
+    if (!r.meta.changes) { await giveStock(env, done); fail(409, 'stock', 'الكمية المتوفرة تغيّرت، حدّث السلة وحاول مرة ثانية'); }
+    done.push(t);
+  }
+  return done;
+}
+async function giveStock(env, list) {
+  for (const t of list) await env.DB.prepare('UPDATE stock SET qty=qty+?, updated_at=? WHERE product_id=? AND variant=?').bind(t.qty, now(), t.id, t.variant).run();
+}
+// tell customers who asked "notify me" that a product/choice is back
+async function restocked(env, productId, variant, waitUntil) {
+  const t = now();
+  const where = variant === null ? 'product_id=?' : 'product_id=? AND variant=?';
+  const args = variant === null ? [productId] : [productId, variant];
+  const { results } = await env.DB.prepare(`SELECT customer_id, variant FROM restock_alerts WHERE ${where} AND ready_at IS NULL`).bind(...args).all();
+  if (!results.length) return;
+  await env.DB.prepare(`UPDATE restock_alerts SET ready_at=? WHERE ${where} AND ready_at IS NULL`).bind(t, ...args).run();
+  const p = await env.DB.prepare('SELECT data FROM products WHERE id=?').bind(productId).first();
+  const name = p ? JSON.parse(p.data).ar : 'منتج';
+  waitUntil(Promise.allSettled(results.map(r => notifyCustomer(env, r.customer_id, 'صار متوفر من جديد', name + (r.variant ? ` (${r.variant})` : ''), { product: productId }))));
 }
 
 // ---------- staff browser notifications (Web Push, empty payload) ----------
@@ -164,7 +235,7 @@ async function notifyCustomer(env, customerId, title, text, data) {
 const orderOut = (o, full) => {
   const r = { id: o.id, code: o.code, status: o.status, branch: o.branch, branch_name: BRANCHES[o.branch], name: o.name, phone: o.phone, city: o.city,
     pick: !!o.pick, addr: o.addr, note: o.note, items: JSON.parse(o.items), sub: o.sub, disc: o.disc, fee: o.fee, total: o.total,
-    partial: !!o.partial, wholesale: !!o.wholesale, staff_note: o.staff_note, source: o.source, created_at: o.created_at, updated_at: o.updated_at };
+    partial: !!o.partial, wholesale: !!o.wholesale, staff_note: o.staff_note, source: o.source, created_at: o.created_at, updated_at: o.updated_at, free_ship: o.perk === 'free_ship' };
   if (full) r.history = JSON.parse(o.history || '[]');
   return r;
 };
@@ -181,8 +252,10 @@ on('GET', '/products', async ({ request, env }) => {
   const c = await customer(request, env, false);
   const w = c && c.w_status === 'approved';
   const cats = await env.DB.prepare(`SELECT value FROM settings WHERE key='categories'`).first();
+  const app = await env.DB.prepare(`SELECT value FROM settings WHERE key='app_url'`).first();
   const products = (await allProducts(env)).map(p => publicP(p, w));
-  return json({ currency: 'IQD', delivery: { default: DELIVERY }, discount: { min: DISC_MIN, rate: DISC_RATE }, wholesale: !!w,
+  return json({ currency: 'IQD', delivery: { default: DELIVERY }, discount: { min: DISC_MIN, rate: DISC_RATE, members_only: true }, wholesale: !!w,
+    app_url: app ? app.value : '',
     categories: cats ? JSON.parse(cats.value) : [], products }, 200, w ? {} : { 'cache-control': 'public, max-age=60' });
 });
 
@@ -220,7 +293,37 @@ on('POST', '/auth/logout', async ({ request, env }) => {
   if (a.startsWith('Bearer ')) await env.DB.prepare('DELETE FROM sessions WHERE token=?').bind(await sha256(a.slice(7))).run();
   return json({ ok: true });
 });
-on('GET', '/me', async ({ request, env }) => json({ customer: await customer(request, env) }));
+on('GET', '/me', async ({ request, env }) => {
+  const c = await customer(request, env);
+  return json({ customer: { ...c, perks: { member_discount: c.w_status !== 'approved', free_ship: await freeShipState(env, c) } } });
+});
+// "notify me when it is back"
+on('GET', '/me/alerts', async ({ request, env }) => {
+  const c = await customer(request, env);
+  const { results } = await env.DB.prepare('SELECT product_id,variant,created_at,ready_at FROM restock_alerts WHERE customer_id=? ORDER BY created_at DESC LIMIT 100').bind(c.id).all();
+  return json({ waiting: results.filter(r => !r.ready_at), ready: results.filter(r => r.ready_at) });
+});
+on('POST', '/me/alerts', async ({ request, env }) => {
+  const c = await customer(request, env); const b = await body(request);
+  const pid = str(b.product_id, 80), variant = str(b.variant, 120);
+  if (!(await env.DB.prepare('SELECT 1 FROM products WHERE id=?').bind(pid).first())) fail(404, 'nf', 'المنتج غير موجود');
+  const n = await env.DB.prepare('SELECT COUNT(*) n FROM restock_alerts WHERE customer_id=? AND ready_at IS NULL').bind(c.id).first();
+  if (n.n >= 50) fail(400, 'too_many', 'وصلت للحد الأعلى من التنبيهات');
+  await env.DB.prepare('INSERT INTO restock_alerts(customer_id,product_id,variant,created_at,ready_at) VALUES(?,?,?,?,NULL) ON CONFLICT(customer_id,product_id,variant) DO UPDATE SET created_at=excluded.created_at, ready_at=NULL')
+    .bind(c.id, pid, variant, now()).run();
+  return json({ ok: true });
+});
+on('POST', '/me/alerts/remove', async ({ request, env }) => {
+  const c = await customer(request, env); const b = await body(request);
+  await env.DB.prepare('DELETE FROM restock_alerts WHERE customer_id=? AND product_id=? AND variant=?').bind(c.id, str(b.product_id, 80), str(b.variant, 120)).run();
+  return json({ ok: true });
+});
+// the app shows "back in stock" once, then clears them
+on('POST', '/me/alerts/seen', async ({ request, env }) => {
+  const c = await customer(request, env);
+  await env.DB.prepare('DELETE FROM restock_alerts WHERE customer_id=? AND ready_at IS NOT NULL').bind(c.id).run();
+  return json({ ok: true });
+});
 on('PATCH', '/me', async ({ request, env }) => {
   const c = await customer(request, env); const b = await body(request);
   await env.DB.prepare('UPDATE customers SET name=COALESCE(?,name), city=COALESCE(?,city), addr=COALESCE(?,addr), shop_name=COALESCE(?,shop_name) WHERE id=?')
@@ -282,7 +385,8 @@ on('DELETE', '/me/favorites/:pid', async ({ request, env, params }) => {
 // ----- orders -----
 on('POST', '/orders/quote', async ({ request, env }) => {
   const c = await customer(request, env, false); const b = await body(request);
-  return json(await priceCart(env, b.items, { wholesale: c && c.w_status === 'approved', pick: !!b.pick }));
+  const { take, ...q } = await priceCart(env, b.items, { wholesale: c && c.w_status === 'approved', pick: !!b.pick, member: !!c, freeShip: await freeShipState(env, c) });
+  return json(q);
 });
 on('POST', '/orders', async ({ request, env, waitUntil }) => {
   const c = await customer(request, env, false); const b = await body(request);
@@ -296,13 +400,31 @@ on('POST', '/orders', async ({ request, env, waitUntil }) => {
   const recent = await env.DB.prepare('SELECT COUNT(*) n FROM orders WHERE phone=? AND created_at>?').bind(phone, now() - 3600).first();
   if (recent.n >= 5) fail(429, 'too_many', 'عدد الطلبات كبير، تواصل معنا بالواتساب');
   const wholesale = !!(c && c.w_status === 'approved');
-  const q = await priceCart(env, b.items, { wholesale, pick });
+  const q = await priceCart(env, b.items, { wholesale, pick, member: !!c, freeShip: await freeShipState(env, c) });
+  // use the free delivery exactly once (two orders at the same moment cannot both take it)
+  if (q.free_ship) {
+    const u = await env.DB.prepare('UPDATE customers SET free_ship=2 WHERE id=? AND free_ship IN (0,1)').bind(c.id).run();
+    if (!u.meta.changes) fail(409, 'perk', 'تغيّر حساب التوصيل، حدّث السلة وحاول مرة ثانية');
+  }
+  let taken = [];
+  try { taken = await takeStock(env, q.take); }
+  catch (e) { if (q.free_ship) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=?').bind(c.id).run(); throw e; }
+  const tookKeys = new Set(taken.map(x => x.id + '\u0001' + x.variant));
+  // mark lines whose stock was taken, so a rejection gives exactly those back
+  const lines = q.lines.map(l => tookKeys.has(l.id + '\u0001' + l.note) || tookKeys.has(l.id + '\u0001') ? { ...l, s: 1 } : l);
   const t = now(), code = rand(9);
   const hist = JSON.stringify([{ s: 'new', t }]);
-  const r = await env.DB.prepare(`INSERT INTO orders(code,customer_id,source,branch,name,phone,city,pick,addr,note,items,sub,disc,fee,total,partial,wholesale,status,history,created_at,updated_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'new',?,?,?)`)
+  let r;
+  try {
+    r = await env.DB.prepare(`INSERT INTO orders(code,customer_id,source,branch,name,phone,city,pick,addr,note,items,sub,disc,fee,total,partial,wholesale,status,history,created_at,updated_at,perk)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'new',?,?,?,?)`)
     .bind(code, c ? c.id : null, b.source === 'web' ? 'web' : 'app', branch, name, phone, city, pick ? 1 : 0, pick ? null : addr, note || null,
-      JSON.stringify(q.lines), q.sub, q.disc, q.fee, q.total, q.partial ? 1 : 0, wholesale ? 1 : 0, hist, t, t).run();
+      JSON.stringify(lines), q.sub, q.disc, q.fee, q.total, q.partial ? 1 : 0, wholesale ? 1 : 0, hist, t, t, q.free_ship ? 'free_ship' : null).run();
+  } catch (e) {
+    await giveStock(env, taken);
+    if (q.free_ship) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=?').bind(c.id).run();
+    throw e;
+  }
   const o = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(r.meta.last_row_id).first();
   waitUntil(notifyStaff(env, branch));
   if (c) waitUntil(env.DB.prepare('UPDATE customers SET city=?, addr=COALESCE(?,addr) WHERE id=?').bind(city, pick ? null : addr, c.id).run());
@@ -380,8 +502,19 @@ on('POST', '/admin/orders/:id/status', async ({ request, env, params, waitUntil 
   const o = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(int(params.id)).first();
   if (!o || (s.branch !== 'all' && o.branch !== s.branch)) fail(404, 'not_found', 'الطلب غير موجود');
   const to = str(b.status, 20); if (!STATUSES.includes(to) || to === 'new') fail(400, 'status', 'حالة غير صحيحة');
+  if (o.status === 'rejected') fail(400, 'closed', 'هذا الطلب مرفوض ولا يمكن تغييره');
+  if (o.status === to) fail(400, 'same', 'الطلب بهذه الحالة أصلاً');
   const note = str(b.note, 300);
   const hist = JSON.parse(o.history || '[]'); hist.push({ s: to, t: now(), by: s.name, note: note || undefined });
+  if (to === 'rejected') {
+    const back = JSON.parse(o.items).filter(l => l.s).map(l => ({ id: l.id, qty: l.qty, note: l.note }));
+    for (const l of back) {
+      const p = await env.DB.prepare('SELECT data FROM products WHERE id=?').bind(l.id).first();
+      const variant = p && JSON.parse(p.data).variants ? l.note : '';
+      await env.DB.prepare('UPDATE stock SET qty=qty+?, updated_at=? WHERE product_id=? AND variant=?').bind(l.qty, now(), l.id, variant).run();
+    }
+    if (o.perk === 'free_ship' && o.customer_id) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=? AND free_ship=2').bind(o.customer_id).run();
+  }
   await env.DB.prepare('UPDATE orders SET status=?, staff_note=COALESCE(?,staff_note), history=?, updated_at=? WHERE id=?')
     .bind(to, note || null, JSON.stringify(hist), now(), o.id).run();
   waitUntil(notifyCustomer(env, o.customer_id, STATUS_MSG[to], note || `طلب رقم #${o.id}`, { order: o.id }));
@@ -442,9 +575,11 @@ on('GET', '/admin/products', async ({ request, env }) => {
   const cats = await env.DB.prepare(`SELECT value FROM settings WHERE key='categories'`).first();
   return json({ categories: cats ? JSON.parse(cats.value) : [], products: (await allProducts(env, true)).map(p => ({ ...publicP(p, true), hidden: p.hidden })) });
 });
-on('POST', '/admin/products/:id/stock', async ({ request, env, params }) => {
+on('POST', '/admin/products/:id/stock', async ({ request, env, params, waitUntil }) => {
   await staffUser(request, env); const b = await body(request);
+  const before = await env.DB.prepare('SELECT in_stock FROM products WHERE id=?').bind(params.id).first();
   await env.DB.prepare('UPDATE products SET in_stock=?, updated_at=? WHERE id=?').bind(b.in_stock ? 1 : 0, now(), params.id).run();
+  if (b.in_stock && before && !before.in_stock) await restocked(env, params.id, null, waitUntil);
   return json({ ok: true });
 });
 function cleanProduct(b) {
@@ -508,13 +643,58 @@ on('POST', '/admin/broadcast', async ({ request, env }) => {
   return json({ sent: to.length });
 });
 
+// links shown on the website (owner)
+on('GET', '/admin/links', async ({ request, env }) => {
+  await staffUser(request, env, true);
+  const r = await env.DB.prepare(`SELECT value FROM settings WHERE key='app_url'`).first();
+  return json({ app_url: r ? r.value : '' });
+});
+on('PUT', '/admin/links', async ({ request, env }) => {
+  await staffUser(request, env, true); const b = await body(request);
+  const u = str(b.app_url, 300);
+  if (u && !/^https:\/\/(apps\.apple\.com|play\.google\.com|rawsamtattoo\.com)\//.test(u)) fail(400, 'url', 'الرابط لازم يكون من App Store أو Google Play');
+  await env.DB.prepare(`INSERT INTO settings(key,value) VALUES('app_url',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`).bind(u).run();
+  return json({ ok: true });
+});
+
+// stock counts: every product and choice, with how many are left (untracked = null)
+on('GET', '/admin/stock', async ({ request, env }) => {
+  await staffUser(request, env);
+  const prods = await allProducts(env, true);
+  const rows = [];
+  for (const p of prods) {
+    const st = p._stock || {};
+    const img = (p.img || [])[0] || '';
+    if (p.variants) for (const v of vItems(p)) rows.push({ id: p.id, name: p.ar, variant: v.n, qty: st[v.n] ?? null, img: v.img || img, on: p.in_stock, hidden: p.hidden, cat: p.cat });
+    else rows.push({ id: p.id, name: p.ar, variant: '', qty: st[''] ?? null, img, on: p.in_stock, hidden: p.hidden, cat: p.cat });
+  }
+  const { results: w } = await env.DB.prepare('SELECT product_id,variant,COUNT(*) n FROM restock_alerts WHERE ready_at IS NULL GROUP BY product_id,variant').all();
+  const wm = new Map(w.map(r => [r.product_id + '\u0001' + r.variant, r.n]));
+  for (const r of rows) r.waiting = wm.get(r.id + '\u0001' + r.variant) || 0;
+  return json({ rows });
+});
+on('PUT', '/admin/stock', async ({ request, env, waitUntil }) => {
+  await staffUser(request, env); const b = await body(request);
+  const pid = str(b.product_id, 80), variant = str(b.variant, 120);
+  const p = await env.DB.prepare('SELECT data FROM products WHERE id=?').bind(pid).first();
+  if (!p) fail(404, 'nf', 'المنتج غير موجود');
+  const d = JSON.parse(p.data);
+  if (d.variants ? !vItems(d).some(v => v.n === variant) : variant !== '') fail(400, 'variant', 'الخيار غير موجود');
+  const old = await env.DB.prepare('SELECT qty FROM stock WHERE product_id=? AND variant=?').bind(pid, variant).first();
+  if (b.qty === null || b.qty === '') {
+    await env.DB.prepare('DELETE FROM stock WHERE product_id=? AND variant=?').bind(pid, variant).run();
+    if (old && old.qty <= 0) await restocked(env, pid, variant, waitUntil);
+    return json({ ok: true, qty: null });
+  }
+  const qty = int(b.qty); if (qty === null || qty < 0 || qty > 100000) fail(400, 'qty', 'العدد غير صحيح');
+  await env.DB.prepare('INSERT INTO stock(product_id,variant,qty,updated_at) VALUES(?,?,?,?) ON CONFLICT(product_id,variant) DO UPDATE SET qty=excluded.qty, updated_at=excluded.updated_at')
+    .bind(pid, variant, qty, now()).run();
+  if (qty > 0 && (!old || old.qty <= 0)) await restocked(env, pid, variant, waitUntil);
+  return json({ ok: true, qty });
+});
+
 // customer files: every phone that ordered (with or without an account) + every registered account
-let phoneIndexReady = false;
-async function phoneIndex(env) {
-  if (phoneIndexReady) return;
-  await env.DB.prepare('CREATE INDEX IF NOT EXISTS orders_phone ON orders(phone, created_at)').run();
-  phoneIndexReady = true;
-}
+const phoneIndex = async () => {};
 const DONE = `status IN ('accepted','out','delivered')`;
 on('GET', '/admin/clients', async ({ request, env, url }) => {
   const s = await staffUser(request, env); await phoneIndex(env);
@@ -645,12 +825,27 @@ on('POST', '/setup', async ({ request, env }) => {
 });
 
 // ---------- entry ----------
+// one-time schema additions for the live database (safe to run again)
+let migrated = false;
+async function migrate(env) {
+  if (migrated) return;
+  const run = async sql => { try { await env.DB.prepare(sql).run(); } catch (e) { if (!/duplicate column|already exists/i.test(String(e.message))) throw e; } };
+  await run('CREATE TABLE IF NOT EXISTS stock (product_id TEXT NOT NULL, variant TEXT NOT NULL DEFAULT \'\', qty INTEGER NOT NULL, updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (product_id, variant))');
+  await run('CREATE TABLE IF NOT EXISTS restock_alerts (customer_id INTEGER NOT NULL, product_id TEXT NOT NULL, variant TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL, ready_at INTEGER, PRIMARY KEY (customer_id, product_id, variant))');
+  await run('CREATE INDEX IF NOT EXISTS restock_ready ON restock_alerts(product_id, variant, ready_at)');
+  await run('CREATE INDEX IF NOT EXISTS orders_phone ON orders(phone, created_at)');
+  await run('ALTER TABLE customers ADD COLUMN free_ship INTEGER NOT NULL DEFAULT 0'); // 0 not yet, 1 available, 2 used
+  await run('ALTER TABLE orders ADD COLUMN perk TEXT');
+  migrated = true;
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/api/, '') || '/';
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400' } });
   if (!env.DB) return err(503, 'not_configured', 'Database not connected');
+  try { await migrate(env); } catch (e) { console.error('migrate', e); }
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const m = path.match(r.re); if (!m) continue;
