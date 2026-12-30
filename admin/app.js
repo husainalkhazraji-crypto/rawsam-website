@@ -147,7 +147,7 @@ async function checkNew() {
     if (max > lastMaxId) {
       if (lastMaxId) { beep(); if (document.hidden && window.Notification?.permission === 'granted' && !(await hasPush())) new Notification('طلب جديد — روسم', { body: `طلب رقم #${max}`, icon: '/admin/icon-192.png', tag: 'rawsam-new-order' }); toast(`طلب جديد #${max}`); }
       lastMaxId = max; set('rs-admin-lastid', String(max));
-      if (view === 'orders' && !current) loadOrders();
+      if (view === 'orders' && !current && !oq) loadOrders();
     }
   } catch {}
 }
@@ -175,20 +175,23 @@ async function enablePush() {
 }
 
 // ---------- orders ----------
+let oq = '';
 function viewOrders() {
-  $('#main').innerHTML = `<div class="bar">${[['new', 'جديدة'], ['open', 'قيد التنفيذ'], ['delivered', 'تم التسليم'], ['rejected', 'مرفوضة'], ['', 'الكل']]
-    .map(([k, t]) => `<button class="chip${filter === k ? ' on' : ''}" data-f="${k}">${t}</button>`).join('')}<button class="btn sm" id="rf">تحديث</button></div>
+  $('#main').innerHTML = `<div class="bar"><input id="oq" type="search" placeholder="ابحث برقم الطلب، اسم الزبون، رقمه أو المبلغ…" value="${esc(oq)}" style="flex:1;min-width:220px;max-width:420px"></div>
+    <div class="bar" id="ofl">${[['new', 'جديدة'], ['open', 'قيد التنفيذ'], ['delivered', 'تم التسليم'], ['rejected', 'مرفوضة'], ['', 'الكل']]
+    .map(([k, t]) => `<button class="chip${!oq && filter === k ? ' on' : ''}" data-f="${k}">${t}</button>`).join('')}<button class="btn sm" id="rf">تحديث</button></div>
     <div class="olayout" id="ol"><div class="olist" id="olist"><div class="empty">جاري التحميل…</div></div><div id="odet"><div class="panel empty">اختر طلباً من القائمة</div></div></div>`;
-  $('#main').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; viewOrders(); });
+  $('#main').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; oq = ''; viewOrders(); });
+  let t; $('#oq').oninput = e => { clearTimeout(t); t = setTimeout(() => { oq = e.target.value.trim(); document.querySelectorAll('#ofl [data-f]').forEach(c => c.classList.toggle('on', !oq && c.dataset.f === filter)); loadOrders(); }, 300); };
   $('#rf').onclick = loadOrders; loadOrders();
 }
 async function loadOrders() {
-  try { const d = await api('GET', '/admin/orders' + (filter ? `?status=${filter}` : '')); orders = d.orders; setBadge(d.new_count); renderList(); }
+  try { const d = await api('GET', '/admin/orders' + (oq ? `?q=${encodeURIComponent(oq)}` : filter ? `?status=${filter}` : '')); orders = d.orders; setBadge(d.new_count); renderList(); }
   catch (e) { $('#olist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 function renderList() {
   const l = $('#olist'); if (!l) return;
-  if (!orders.length) { l.innerHTML = `<div class="empty">لا توجد طلبات هنا</div>`; return; }
+  if (!orders.length) { l.innerHTML = `<div class="empty">${oq ? 'لا توجد نتائج لهذا البحث' : 'لا توجد طلبات هنا'}</div>`; return; }
   l.innerHTML = orders.map(o => `<button class="ocard${o.status === 'new' ? ' new' : ''}${current && current.id === o.id ? ' on' : ''}" data-o="${o.id}">
     <div class="r1"><span>#${o.id} · ${esc(o.name)}</span><span>${fmt(o.total)}</span></div>
     <div class="r2"><span>${BR[o.branch]} · ${o.pick ? 'استلام' : esc(o.city)}${o.wholesale ? ' · جملة' : ''}</span><span><span class="st st-${o.status}">${ST[o.status]}</span> ${ago(o.created_at)}</span></div></button>`).join('');
@@ -526,7 +529,7 @@ async function loadClients() {
     $('#ctot').textContent = `${d.total} زبون`;
     $('#cl').outerHTML = d.clients.length ? `<table class="tbl" id="cl"><thead><tr><th>الزبون</th><th>الرقم</th><th>المحافظة</th><th>الحساب</th><th>الطلبات</th><th>مجموع المشتريات</th><th>آخر طلب</th></tr></thead><tbody>${d.clients.map(c => `<tr class="click" data-ph="${esc(c.phone)}">
       <td><b>${esc(c.name || c.acc_name || '—')}</b>${c.shop_name ? `<br><small style="color:var(--mut)">${esc(c.shop_name)}</small>` : ''}</td><td dir="ltr" style="text-align:end">${esc(c.phone)}</td><td>${esc(c.city || '—')}</td>
-      <td>${c.registered ? `<span class="st st-accepted">مسجّل</span>${c.w_status ? ` <span class="st st-${c.w_status === 'approved' ? 'out' : 'new'}">${WS[c.w_status]}</span>` : ''}` : '<span class="st st-delivered">بدون حساب</span>'}</td>
+      <td>${c.registered && c.deleted_at ? '<span class="st st-rejected">حساب محذوف</span>' : c.registered ? `<span class="st st-accepted">مسجّل</span>${c.w_status ? ` <span class="st st-${c.w_status === 'approved' ? 'out' : 'new'}">${WS[c.w_status]}</span>` : ''}` : '<span class="st st-delivered">بدون حساب</span>'}</td>
       <td>${c.n}</td><td>${fmt(c.spent)}</td><td>${c.last ? ago(c.last) : '—'}</td></tr>`).join('')}</tbody></table>`
       : '<div class="empty" id="cl">لا يوجد زبائن بعد. كل زبون يطلب (من الموقع أو التطبيق) ينضاف هنا تلقائياً.</div>';
     document.querySelectorAll('[data-ph]').forEach(r => r.onclick = () => openClient(r.dataset.ph));
@@ -540,7 +543,7 @@ async function openClient(phone) {
       <div class="bar"><button class="btn sm" id="cback">→ رجوع للزبائن</button></div>
       <div class="panel chead"><div><h2 style="margin:0">${esc(c.name || '—')}</h2>
         <div style="color:var(--mut)"><span dir="ltr">${esc(c.phone)}</span> · ${esc(c.city || '')}</div></div>
-        <div class="row">${a ? `<span class="st st-accepted">حساب مسجّل منذ ${new Date(a.created_at * 1000).toLocaleDateString('ar-IQ-u-nu-latn')}</span>` : '<span class="st st-delivered">يطلب بدون حساب</span>'}
+        <div class="row">${a && a.deleted_at ? `<span class="st st-rejected">حذف حسابه، يُحذف نهائياً ${new Date((a.deleted_at + 30 * 86400) * 1000).toLocaleDateString('ar-IQ-u-nu-latn')}</span>` : a ? `<span class="st st-accepted">حساب مسجّل منذ ${new Date(a.created_at * 1000).toLocaleDateString('ar-IQ-u-nu-latn')}</span>` : '<span class="st st-delivered">يطلب بدون حساب</span>'}
         ${a?.w_status ? `<span class="st st-out">${WS[a.w_status]}${a.shop_name ? ' · ' + esc(a.shop_name) : ''}${a.shop_addr ? ' · ' + esc(a.shop_addr) : ''}${a.w_code ? ' · كود ' + esc(a.w_code) : ''}</span>` : ''}
         <a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/${intlPhone(c.phone)}">واتساب</a><a class="btn sm" href="tel:${esc(c.phone)}">اتصال</a></div></div>
       <div class="stats">
