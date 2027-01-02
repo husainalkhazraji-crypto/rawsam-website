@@ -75,5 +75,11 @@ csp = ("default-src 'self'; "
 
 /img/*
   Cache-Control: public, max-age=604800
+
+/admin/*
+  Cache-Control: no-cache
+
+/rep/*
+  Cache-Control: no-cache
 """, encoding='utf-8')
 print(f"{len(list(t.glob('*.jpg')))} thumbnails, {len(d['products'])} pages, _headers with {len(scripts)} script hash(es)")
