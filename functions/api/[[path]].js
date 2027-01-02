@@ -7,6 +7,9 @@
 //   PBKDF2_ITER    optional, password hashing iterations
 
 import { SCHEMA, SEED } from '../../db/setup-data.js';
+import { registerPos, POS_SCHEMA } from '../../srv/pos.js';
+import { registerReps, REP_SCHEMA } from '../../srv/reps.js';
+import { growth, GROWTH_SCHEMA } from '../../srv/growth.js';
 
 const VAPID_PUBLIC = 'BKPW3k7RXYEM6DozubIWFSM5BAcB2wDWAiRIwasw2YrQzeP5ROg01XALg-yFKM44MyMlCNTEAyC6Et6-9Y_jHM8';
 const KURDISTAN = ['أربيل', 'دهوك', 'السليمانية', 'حلبجة'];
@@ -80,37 +83,54 @@ async function session(request, env, kind) {
 }
 async function customer(request, env, required = true) {
   const uid = await session(request, env, 'c');
-  const c = uid ? await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,shop_addr,city,addr,created_at FROM customers WHERE id=? AND deleted_at IS NULL').bind(uid).first() : null;
+  const c = uid ? await env.DB.prepare('SELECT id,phone,phone2,name,w_status,shop_name,shop_addr,city,addr,created_at,phone_verified FROM customers WHERE id=? AND deleted_at IS NULL').bind(uid).first() : null;
   if (!c && required) fail(401, 'auth', 'سجّل الدخول أولاً');
   return c;
 }
-async function staffUser(request, env, ownerOnly = false) {
+// roles: owner (everything) · staff (orders, stock, customers, POS) · cashier (POS of one branch only)
+async function staffUser(request, env, ownerOnly = false, allowCashier = false) {
   const uid = await session(request, env, 's');
   const s = uid ? await env.DB.prepare('SELECT id,username,name,role,branch,must_change,active FROM staff WHERE id=?').bind(uid).first() : null;
   if (!s || !s.active) fail(401, 'auth', 'سجّل الدخول أولاً');
   if (ownerOnly && s.role !== 'owner') fail(403, 'forbidden', 'هذه الصلاحية للمدير فقط');
+  if (s.role === 'cashier' && !allowCashier) fail(403, 'forbidden', 'هذه الصفحة غير متاحة لحساب الكاشير');
   return s;
 }
+// record who did what (owner sees it in "سجل العمليات")
+async function audit(env, s, action, ref, detail) {
+  try {
+    await env.DB.prepare('INSERT INTO audit(t,staff_id,staff_name,role,branch,action,ref,detail) VALUES(?,?,?,?,?,?,?,?)')
+      .bind(now(), s ? s.id : null, s ? s.name : '', s ? s.role : '', s ? s.branch : '', action, ref == null ? null : String(ref).slice(0, 80), detail == null ? null : JSON.stringify(detail).slice(0, 4000)).run();
+  } catch (e) { console.error('audit', e); }
+}
+// calendar day in Baghdad (UTC+3), e.g. 2027-01-02
+const dayOf = t => new Date((t + 3 * 3600) * 1000).toISOString().slice(0, 10);
 
 // ---------- products ----------
 const parseP = r => ({ ...JSON.parse(r.data), id: r.id, cat: r.cat, price: r.price, in_stock: !!r.in_stock, created_at: r.created_at,
   _w: { price: r.w_price, min: r.w_min, stock: r.w_stock, prices: r.w_prices ? JSON.parse(r.w_prices) : null }, hidden: !!r.hidden });
 function publicP(p, wholesale) {
-  const { _w, _stock, hidden, ...o } = p;
+  const { _w, _stock, _bstock, hidden, ...o } = p;
   o.avail = availOf(p);
   o.in_stock = effectiveInStock(p);
   if (wholesale) o.wholesale = { price: _w.price, min: _w.min, stock: _w.stock, prices: _w.prices };
   return o;
 }
+// stock is kept per branch (bstock). A product/choice is "counted" once it has a row; the app sees the sum of both branches.
 async function stockMap(env) {
-  const { results } = await env.DB.prepare('SELECT product_id,variant,qty FROM stock').all();
+  const { results } = await env.DB.prepare('SELECT branch,product_id,variant,qty FROM bstock').all();
   const m = new Map();
-  for (const r of results) { if (!m.has(r.product_id)) m.set(r.product_id, {}); m.get(r.product_id)[r.variant] = r.qty; }
+  for (const r of results) {
+    if (!m.has(r.product_id)) m.set(r.product_id, { t: {}, k: {}, m: {} });
+    const e = m.get(r.product_id);
+    e.t[r.variant] = (e.t[r.variant] || 0) + Math.max(0, r.qty);
+    if (e[r.branch]) e[r.branch][r.variant] = r.qty;
+  }
   return m;
 }
 async function allProducts(env, withHidden = false) {
   const [{ results }, sm] = await Promise.all([env.DB.prepare(`SELECT * FROM products ${withHidden ? '' : 'WHERE hidden=0'} ORDER BY sort, created_at`).all(), stockMap(env)]);
-  return results.map(r => { const p = parseP(r); p._stock = sm.get(p.id) || {}; return p; });
+  return results.map(r => { const p = parseP(r); const e = sm.get(p.id); p._stock = e ? e.t : {}; p._bstock = e ? { k: e.k, m: e.m } : { k: {}, m: {} }; return p; });
 }
 const stockKey = (p, note) => p.variants ? note : '';
 // counts the customer may see: '_' = the product itself, otherwise the variant name
@@ -129,7 +149,7 @@ function effectiveInStock(p) {
 const vItems = p => p.variants ? p.variants.groups.flatMap(g => g.items.map(x => typeof x === 'string' ? { n: x } : x)) : [];
 
 // price a cart on the server — never trust prices sent by the client
-async function priceCart(env, items, { wholesale, pick, member = false, freeShip = false, promo = null }) {
+async function priceCart(env, items, { wholesale, pick, member = false, freeShip = false, promo = null, branch = null, credits = [] }) {
   if (!Array.isArray(items) || !items.length) fail(400, 'empty', 'السلة فارغة');
   if (items.length > 80) fail(400, 'too_many', 'عدد المنتجات كبير');
   const prods = new Map((await allProducts(env)).map(p => [p.id, p]));
@@ -155,12 +175,18 @@ async function priceCart(env, items, { wholesale, pick, member = false, freeShip
   for (const l of lines) { const p = prods.get(l.id), k = stockKey(p, l.note); const key = l.id + '\u0001' + k; need.set(key, { p, k, note: l.note, qty: (need.get(key)?.qty || 0) + l.qty }); }
   const take = [];
   for (const n of need.values()) {
-    const left = (n.p._stock || {})[n.k];
-    if (left === undefined) continue;
+    const total = (n.p._stock || {})[n.k];
+    if (total === undefined) continue;
     const label = n.p.ar + (n.note ? ` (${n.note})` : '');
-    if (left <= 0) fail(409, 'out_of_stock', `${label} نفذ من المخزن`);
-    if (n.qty > left) fail(409, 'stock', `${label}: المتوفر ${left} فقط`);
-    take.push({ id: n.p.id, variant: n.k, qty: n.qty });
+    if (total <= 0) fail(409, 'out_of_stock', `${label} نفذ من المخزن`);
+    if (n.qty > total) fail(409, 'stock', `${label}: المتوفر ${total} فقط`);
+    if (branch) {
+      const here = Math.max(0, n.p._bstock[branch][n.k] || 0), other = branch === 'k' ? 'm' : 'k';
+      if (n.qty > here) fail(409, 'branch_stock', here > 0
+        ? `${label}: المتوفر بفرع ${BRANCHES[branch]} ${here} فقط، والباقي بفرع ${BRANCHES[other]}. قلّل العدد أو اختر فرع ${BRANCHES[other]}`
+        : `${label} غير متوفر بفرع ${BRANCHES[branch]}، متوفر بفرع ${BRANCHES[other]}. اختر فرع ${BRANCHES[other]}`);
+    }
+    take.push({ id: n.p.id, variant: n.k, qty: n.qty, branch });
   }
   const memberDisc = member && !wholesale && sub >= DISC_MIN ? Math.round(sub * DISC_RATE / 1000) * 1000 : 0;
   // a promo code does not add on top of the 3%: the customer gets whichever is bigger
@@ -178,7 +204,10 @@ async function priceCart(env, items, { wholesale, pick, member = false, freeShip
   const disc = usePromo ? promoDisc : memberDisc;
   const free = !pick && freeShip && !wholesale;
   const fee = pick || free ? 0 : DELIVERY;
-  return { lines, sub, disc, fee, total: sub - disc + fee, partial, free_ship: free, take, promo: promoInfo, promo_used: usePromo ? promo.code : null };
+  // invite-a-friend credits come on top of the other discounts (never below zero)
+  const useCredits = wholesale ? [] : credits;
+  const credit = Math.min(sub - disc, useCredits.reduce((a, x) => a + x.amount, 0));
+  return { lines, sub, disc, credit, credit_list: credit ? useCredits : [], fee, total: sub - disc - credit + fee, partial, free_ship: free, take, promo: promoInfo, promo_used: usePromo ? promo.code : null };
 }
 
 // ---------- wholesale invitation codes ----------
@@ -237,9 +266,10 @@ async function releaseOrder(env, o) {
   for (const l of back) {
     const p = await env.DB.prepare('SELECT data FROM products WHERE id=?').bind(l.id).first();
     const variant = p && JSON.parse(p.data).variants ? l.note : '';
-    await env.DB.prepare('UPDATE stock SET qty=qty+?, updated_at=? WHERE product_id=? AND variant=?').bind(l.qty, now(), l.id, variant).run();
+    await env.DB.prepare('UPDATE bstock SET qty=qty+?, updated_at=? WHERE branch=? AND product_id=? AND variant=?').bind(l.qty, now(), o.branch, l.id, variant).run();
   }
   if (o.perk === 'free_ship' && o.customer_id) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=? AND free_ship=2').bind(o.customer_id).run();
+  await G.releaseCredits(env, o);
   if (o.promo) {
     const r = await env.DB.prepare('DELETE FROM promo_uses WHERE order_id=?').bind(o.id).run();
     if (r.meta.changes) await env.DB.prepare('UPDATE promo_codes SET uses=MAX(uses-1,0) WHERE code=?').bind(o.promo).run();
@@ -285,17 +315,18 @@ async function freeShipState(env, c) {
   const d = await env.DB.prepare(`SELECT 1 FROM orders WHERE customer_id=? AND status='delivered' LIMIT 1`).bind(c.id).first();
   return !!d;
 }
-async function takeStock(env, take) {
+async function takeStock(env, take, branch) {
   const done = [];
-  for (const t of take) {
-    const r = await env.DB.prepare('UPDATE stock SET qty=qty-?, updated_at=? WHERE product_id=? AND variant=? AND qty>=?').bind(t.qty, now(), t.id, t.variant, t.qty).run();
+  for (const t0 of take) {
+    const t = { ...t0, branch };
+    const r = await env.DB.prepare('UPDATE bstock SET qty=qty-?, updated_at=? WHERE branch=? AND product_id=? AND variant=? AND qty>=?').bind(t.qty, now(), branch, t.id, t.variant, t.qty).run();
     if (!r.meta.changes) { await giveStock(env, done); fail(409, 'stock', 'الكمية المتوفرة تغيّرت، حدّث السلة وحاول مرة ثانية'); }
     done.push(t);
   }
   return done;
 }
 async function giveStock(env, list) {
-  for (const t of list) await env.DB.prepare('UPDATE stock SET qty=qty+?, updated_at=? WHERE product_id=? AND variant=?').bind(t.qty, now(), t.id, t.variant).run();
+  for (const t of list) await env.DB.prepare('UPDATE bstock SET qty=qty+?, updated_at=? WHERE branch=? AND product_id=? AND variant=?').bind(t.qty, now(), t.branch, t.id, t.variant).run();
 }
 // tell customers who asked "notify me" that a product/choice is back
 async function restocked(env, productId, variant, waitUntil) {
@@ -341,7 +372,8 @@ async function notifyCustomer(env, customerId, title, text, data) {
 const orderOut = (o, full) => {
   const r = { id: o.id, code: o.code, status: o.status, branch: o.branch, branch_name: BRANCHES[o.branch], name: o.name, phone: o.phone, city: o.city,
     pick: !!o.pick, addr: o.addr, note: o.note, items: JSON.parse(o.items), sub: o.sub, disc: o.disc, fee: o.fee, total: o.total,
-    partial: !!o.partial, wholesale: !!o.wholesale, staff_note: o.staff_note, source: o.source, created_at: o.created_at, updated_at: o.updated_at, free_ship: o.perk === 'free_ship', promo: o.promo || null };
+    partial: !!o.partial, wholesale: !!o.wholesale, staff_note: o.staff_note, source: o.source, created_at: o.created_at, updated_at: o.updated_at, free_ship: o.perk === 'free_ship', promo: o.promo || null, credit: o.credit || 0 };
+  if (o.rep_id) { r.rep_id = o.rep_id; r.rep_page = o.rep_page ? JSON.parse(o.rep_page) : null; r.rep_state = o.rep_state || null; r.rep_profit = o.rep_profit ?? null; }
   if (full) r.history = JSON.parse(o.history || '[]');
   return r;
 };
@@ -383,6 +415,13 @@ on('POST', '/auth/register', async ({ request, env }) => {
   const old = await env.DB.prepare('SELECT deleted_at FROM customers WHERE phone=?').bind(phone).first();
   if (old && old.deleted_at) fail(409, 'deleted', 'على هذا الرقم حساب محذوف مؤقتاً. سجّل الدخول بكلمة السر القديمة خلال 30 يوماً من الحذف لاسترجاعه.');
   if (old) fail(409, 'exists', 'هذا الرقم مسجّل مسبقاً، سجّل الدخول');
+  const main = await env.DB.prepare('SELECT phone FROM customers WHERE phone2=? AND deleted_at IS NULL').bind(phone).first();
+  if (main) fail(409, 'second_phone', `أنت لديك حساب بالفعل برقم آخر (ينتهي بـ ${main.phone.slice(-4)}). سجّل الدخول به، وهذا الرقم مضاف كرقم ثاني`);
+  // once WhatsApp codes are on, every new account confirms its number
+  let verified = 0;
+  if (G.otpOn(env)) { await G.checkOtp(env, phone, 'register', b.otp); verified = 1; }
+  const seen = await env.DB.prepare('SELECT 1 FROM referral_phones WHERE phone=?').bind(phone).first();
+  const inviter = b.wholesale ? null : await G.inviterFor(env, b.ref, phone, !seen);
   const salt = rand(16);
   let shop = null, code = null;
   if (b.wholesale) { shop = shopFields(b); code = await claimCode(env, request, b.wholesale_code); }
@@ -394,6 +433,9 @@ on('POST', '/auth/register', async ({ request, env }) => {
   } catch (e) { if (code) await releaseCode(env, code); throw e; }
   const id = r.meta.last_row_id;
   if (code) await bindCode(env, code, id);
+  await env.DB.batch([
+    env.DB.prepare('INSERT OR IGNORE INTO referral_phones(phone,first_at) VALUES(?,?)').bind(phone, now()),
+    env.DB.prepare('UPDATE customers SET phone_verified=?, verified_at=?, referred_by=?, ref_state=? WHERE id=?').bind(verified, verified ? now() : null, inviter, inviter ? 'pending' : null, id)]);
   return json({ token: await newSession(env, 'c', id, 180), customer: { id, phone, name, w_status: code ? 'approved' : null, shop_name: shop ? shop.shop : null } }, 201);
 });
 on('POST', '/auth/login', async ({ request, env }) => {
@@ -417,7 +459,9 @@ on('POST', '/auth/logout', async ({ request, env }) => {
 });
 on('GET', '/me', async ({ request, env }) => {
   const c = await customer(request, env);
-  return json({ customer: { ...c, perks: { member_discount: c.w_status !== 'approved', free_ship: await freeShipState(env, c) } } });
+  const credits = await G.creditsOf(env, c);
+  return json({ customer: { ...c, phone_verified: !!c.phone_verified, perks: { member_discount: c.w_status !== 'approved', free_ship: await freeShipState(env, c),
+    credit: credits.reduce((a, x) => a + x.amount, 0), credit_expires: credits.length ? credits[0].expires_at : null } }, features: { otp: G.otpOn(env), referral: G.otpOn(env) } });
 });
 // "notify me when it is back"
 on('GET', '/me/alerts', async ({ request, env }) => {
@@ -448,6 +492,14 @@ on('POST', '/me/alerts/seen', async ({ request, env }) => {
 });
 on('PATCH', '/me', async ({ request, env }) => {
   const c = await customer(request, env); const b = await body(request);
+  // a second number, only for contacting and delivery
+  if (b.phone2 !== undefined) {
+    const p2 = digits(b.phone2);
+    if (p2 && p2.length !== 11) fail(400, 'phone2', 'الرقم الثاني يجب أن يكون 11 رقماً');
+    if (p2 && p2 === c.phone) fail(400, 'phone2', 'الرقم الثاني نفس رقم حسابك');
+    if (p2 && await env.DB.prepare('SELECT 1 FROM customers WHERE phone=? AND id<>?').bind(p2, c.id).first()) fail(409, 'phone2', 'هذا الرقم عليه حساب ثاني، ما يصير تضيفه');
+    await env.DB.prepare('UPDATE customers SET phone2=? WHERE id=?').bind(p2 || null, c.id).run();
+  }
   await env.DB.prepare('UPDATE customers SET name=COALESCE(?,name), city=COALESCE(?,city), addr=COALESCE(?,addr), shop_name=COALESCE(?,shop_name) WHERE id=?')
     .bind(b.name ? str(b.name, 60) : null, b.city ? str(b.city, 40) : null, b.addr ? str(b.addr, 200) : null, b.shop_name ? str(b.shop_name, 80) : null, c.id).run();
   return json({ customer: await customer(request, env) });
@@ -511,7 +563,8 @@ on('POST', '/orders/quote', async ({ request, env }) => {
   const c = await customer(request, env, false); const b = await body(request);
   let promo = null, promoErr = null;
   if (b.promo) { try { promo = await checkPromo(env, b.promo, c); } catch (e) { if (e.c === 'promo') promoErr = { code: normPromo(b.promo), ok: false, message: e.message }; else throw e; } }
-  const { take, promo_used, ...q } = await priceCart(env, b.items, { wholesale: c && c.w_status === 'approved', pick: !!b.pick, member: !!c, freeShip: await freeShipState(env, c), promo });
+  const br = b.branch === 'k' || b.branch === 'm' ? b.branch : null;
+  const { take, promo_used, credit_list, ...q } = await priceCart(env, b.items, { wholesale: c && c.w_status === 'approved', pick: !!b.pick, member: !!c, freeShip: await freeShipState(env, c), promo, branch: br, credits: await G.creditsOf(env, c) });
   if (promoErr) q.promo = promoErr;
   return json(q);
 });
@@ -528,7 +581,7 @@ on('POST', '/orders', async ({ request, env, waitUntil }) => {
   if (recent.n >= 5) fail(429, 'too_many', 'عدد الطلبات كبير، تواصل معنا بالواتساب');
   const wholesale = !!(c && c.w_status === 'approved');
   const promo = b.promo ? await checkPromo(env, b.promo, c) : null;
-  const q = await priceCart(env, b.items, { wholesale, pick, member: !!c, freeShip: await freeShipState(env, c), promo });
+  const q = await priceCart(env, b.items, { wholesale, pick, member: !!c, freeShip: await freeShipState(env, c), promo, branch, credits: await G.creditsOf(env, c) });
   if (promo && !q.promo_used) fail(400, 'promo', q.promo.message);
   if (q.promo_used) {
     const u = await env.DB.prepare('UPDATE promo_codes SET uses=uses+1 WHERE code=? AND active=1 AND (max_uses IS NULL OR uses<max_uses)').bind(q.promo_used).run();
@@ -540,7 +593,7 @@ on('POST', '/orders', async ({ request, env, waitUntil }) => {
     if (!u.meta.changes) { if (q.promo_used) await env.DB.prepare('UPDATE promo_codes SET uses=MAX(uses-1,0) WHERE code=?').bind(q.promo_used).run(); fail(409, 'perk', 'تغيّر حساب التوصيل، حدّث السلة وحاول مرة ثانية'); }
   }
   let taken = [];
-  try { taken = await takeStock(env, q.take); }
+  try { taken = await takeStock(env, q.take, branch); }
   catch (e) { if (q.free_ship) await env.DB.prepare('UPDATE customers SET free_ship=1 WHERE id=?').bind(c.id).run(); if (q.promo_used) await env.DB.prepare('UPDATE promo_codes SET uses=MAX(uses-1,0) WHERE code=?').bind(q.promo_used).run(); throw e; }
   const tookKeys = new Set(taken.map(x => x.id + '\u0001' + x.variant));
   // mark lines whose stock was taken, so a rejection gives exactly those back
@@ -560,6 +613,13 @@ on('POST', '/orders', async ({ request, env, waitUntil }) => {
     throw e;
   }
   if (q.promo_used) await env.DB.prepare('INSERT INTO promo_uses(code,customer_id,order_id,created_at) VALUES(?,?,?,?)').bind(q.promo_used, c.id, r.meta.last_row_id, t).run();
+  // credits are taken after the order exists (so they point at it); if one was used up meanwhile, the total is corrected
+  if (q.credit) {
+    const oid = r.meta.last_row_id;
+    const got = await G.reserveCredits(env, c, q.credit_list, oid);
+    const credit = Math.min(q.sub - q.disc, got.reduce((a, x) => a + x.amount, 0));
+    await env.DB.prepare('UPDATE orders SET credit=?, credit_ids=?, total=? WHERE id=?').bind(credit, JSON.stringify(got.map(x => x.id)), q.sub - q.disc - credit + q.fee, oid).run();
+  }
   const o = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(r.meta.last_row_id).first();
   waitUntil(notifyStaff(env, branch));
   if (c) waitUntil(env.DB.prepare('UPDATE customers SET city=?, addr=COALESCE(?,addr) WHERE id=?').bind(city, pick ? null : addr, c.id).run());
@@ -600,9 +660,9 @@ on('POST', '/admin/login', async ({ request, env }) => {
   await cleared(env, key);
   return json({ token: await newSession(env, 's', s.id, 30), staff: { id: s.id, username: s.username, name: s.name, role: s.role, branch: s.branch, must_change: !!s.must_change } });
 });
-on('GET', '/admin/me', async ({ request, env }) => json({ staff: await staffUser(request, env), vapid: VAPID_PUBLIC }));
+on('GET', '/admin/me', async ({ request, env }) => json({ staff: await staffUser(request, env, false, true), vapid: VAPID_PUBLIC }));
 on('POST', '/admin/password', async ({ request, env }) => {
-  const s = await staffUser(request, env); const b = await body(request);
+  const s = await staffUser(request, env, false, true); const b = await body(request);
   const row = await env.DB.prepare('SELECT pass,salt FROM staff WHERE id=?').bind(s.id).first();
   if (!(await checkPass(String(b.old || ''), row.salt, row.pass, env))) fail(401, 'bad_login', 'كلمة السر الحالية غير صحيحة');
   const p = String(b.password || ''); if (p.length < 8) fail(400, 'password', 'كلمة السر يجب أن تكون 8 أحرف على الأقل');
@@ -612,7 +672,7 @@ on('POST', '/admin/password', async ({ request, env }) => {
   return json({ token: await newSession(env, 's', s.id, 30) });
 });
 on('POST', '/admin/push', async ({ request, env }) => {
-  const s = await staffUser(request, env); const b = await body(request);
+  const s = await staffUser(request, env, false, true); const b = await body(request);
   const ep = str(b.endpoint, 600); if (!/^https:\/\//.test(ep)) fail(400, 'endpoint', 'Invalid endpoint');
   await env.DB.prepare(`INSERT INTO push_subs(endpoint,kind,uid,branch,created_at) VALUES(?, 'staff', ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET uid=excluded.uid, branch=excluded.branch`)
     .bind(ep, s.id, s.branch, now()).run();
@@ -650,7 +710,7 @@ on('GET', '/admin/orders/:id', async ({ request, env, params }) => {
   const o = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(int(params.id)).first();
   if (!o || (s.branch !== 'all' && o.branch !== s.branch)) fail(404, 'not_found', 'الطلب غير موجود');
   let cust = null;
-  if (o.customer_id) cust = await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,created_at,(SELECT COUNT(*) FROM orders WHERE customer_id=customers.id) orders FROM customers WHERE id=?').bind(o.customer_id).first();
+  if (o.customer_id) cust = await env.DB.prepare('SELECT id,phone,phone2,name,w_status,shop_name,created_at,(SELECT COUNT(*) FROM orders WHERE customer_id=customers.id) orders FROM customers WHERE id=?').bind(o.customer_id).first();
   return json({ order: orderOut(o, true), customer: cust });
 });
 on('POST', '/admin/orders/:id/status', async ({ request, env, params, waitUntil }) => {
@@ -661,6 +721,8 @@ on('POST', '/admin/orders/:id/status', async ({ request, env, params, waitUntil 
   if (o.status === 'rejected') fail(400, 'closed', 'هذا الطلب مرفوض ولا يمكن تغييره');
   if (o.status === 'cancelled') fail(400, 'closed', 'ألغى الزبون هذا الطلب');
   if (o.status === to) fail(400, 'same', 'الطلب بهذه الحالة أصلاً');
+  // the delegate may have just changed the order: accept only the version the staff member is looking at
+  if (b.v && int(b.v) !== o.updated_at) fail(409, 'edited', 'المندوب عدّل هذا الطلب قبل لحظات، راجع التعديل ثم اضغط مرة ثانية');
   const note = str(b.note, 300);
   const hist = JSON.parse(o.history || '[]'); hist.push({ s: to, t: now(), by: s.name, note: note || undefined });
   // only move from the status we read, so a customer cancelling at the same moment wins cleanly
@@ -668,6 +730,8 @@ on('POST', '/admin/orders/:id/status', async ({ request, env, params, waitUntil 
     .bind(to, note || null, JSON.stringify(hist), now(), o.id, o.status).run();
   if (!ch.meta.changes) fail(409, 'changed', 'تغيّرت حالة الطلب، حدّث الصفحة');
   if (to === 'rejected') await releaseOrder(env, o);
+  await audit(env, s, 'order_status', o.id, { from: o.status, to, note: note || undefined });
+  if (to === 'delivered') waitUntil(G.rewardReferral(env, o, (id, t, m) => notifyCustomer(env, id, t, m, {})).catch(e => console.error('referral', e)));
   waitUntil(notifyCustomer(env, o.customer_id, STATUS_MSG[to], note || `طلب رقم #${o.id}`, { order: o.id }));
   const u = await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(o.id).first();
   return json({ order: orderOut(u, true) });
@@ -710,6 +774,7 @@ on('POST', '/admin/orders/purge', async ({ request, env }) => {
   before = Math.min(before, now());
   const st = b.include_open ? ['new', 'accepted', 'out', 'delivered', 'rejected'] : ['delivered', 'rejected'];
   const r = await env.DB.prepare(`DELETE FROM orders WHERE created_at<? AND status IN (${st.map(() => '?').join(',')})`).bind(before, ...st).run();
+  await audit(env, s, 'orders_purge', null, { before, deleted: r.meta.changes || 0 });
   return json({ deleted: r.meta.changes || 0 });
 });
 on('GET', '/admin/orders-count', async ({ request, env, url }) => {
@@ -727,7 +792,7 @@ on('GET', '/admin/products', async ({ request, env }) => {
   return json({ categories: cats ? JSON.parse(cats.value) : [], products: (await allProducts(env, true)).map(p => ({ ...publicP(p, true), hidden: p.hidden })) });
 });
 on('POST', '/admin/products/:id/stock', async ({ request, env, params, waitUntil }) => {
-  await staffUser(request, env); const b = await body(request);
+  const s = await staffUser(request, env); const b = await body(request); await audit(env, s, 'product_onoff', params.id, { on: !!b.in_stock });
   const before = await env.DB.prepare('SELECT in_stock FROM products WHERE id=?').bind(params.id).first();
   await env.DB.prepare('UPDATE products SET in_stock=?, updated_at=? WHERE id=?').bind(b.in_stock ? 1 : 0, now(), params.id).run();
   if (b.in_stock && before && !before.in_stock) await restocked(env, params.id, null, waitUntil);
@@ -754,17 +819,18 @@ function cleanProduct(b) {
     in_stock: b.in_stock === false ? 0 : 1, hidden: b.hidden ? 1 : 0 };
 }
 on('PUT', '/admin/products/:id', async ({ request, env, params }) => {
-  await staffUser(request, env, true);
+  const s = await staffUser(request, env, true);
   const p = cleanProduct({ ...(await body(request)), id: params.id }); const t = now();
   const ex = await env.DB.prepare('SELECT created_at FROM products WHERE id=?').bind(p.id).first();
   await env.DB.prepare(`INSERT INTO products(id,cat,sort,data,price,w_price,w_min,w_stock,w_prices,in_stock,hidden,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(id) DO UPDATE SET cat=excluded.cat, sort=excluded.sort, data=excluded.data, price=excluded.price, w_price=excluded.w_price, w_min=excluded.w_min,
     w_stock=excluded.w_stock, w_prices=excluded.w_prices, in_stock=excluded.in_stock, hidden=excluded.hidden, updated_at=excluded.updated_at`)
     .bind(p.id, p.cat, p.sort, JSON.stringify(p.data), p.price, p.w_price, p.w_min, p.w_stock, p.w_prices, p.in_stock, p.hidden, ex ? ex.created_at : t, t).run();
+  await audit(env, s, ex ? 'product_edit' : 'product_add', p.id, { name: p.data.ar, price: p.price });
   return json({ ok: true, id: p.id, created: !ex });
 });
 on('DELETE', '/admin/products/:id', async ({ request, env, params }) => {
-  await staffUser(request, env, true);
+  const s = await staffUser(request, env, true); await audit(env, s, 'product_delete', params.id, null);
   await env.DB.batch([env.DB.prepare('DELETE FROM products WHERE id=?').bind(params.id), env.DB.prepare('DELETE FROM favorites WHERE product_id=?').bind(params.id)]);
   return json({ ok: true });
 });
@@ -803,7 +869,7 @@ on('GET', '/admin/promos', async ({ request, env }) => {
   return json({ promos: results.map(p => ({ ...p, done_orders: sm.get(p.code)?.n || 0, done_disc: sm.get(p.code)?.disc || 0, done_total: sm.get(p.code)?.total || 0 })) });
 });
 on('POST', '/admin/promos', async ({ request, env }) => {
-  await staffUser(request, env, true); const b = await body(request);
+  const s = await staffUser(request, env, true); const b = await body(request); await audit(env, s, 'promo_add', b.code, { kind: b.kind, value: b.value });
   const code = normPromo(b.code);
   if (code.length < 3) fail(400, 'code', 'الكود لازم يكون 3 أحرف أو أكثر (إنگليزي أو أرقام)');
   const kind = b.kind === 'amt' ? 'amt' : 'pct';
@@ -835,7 +901,7 @@ on('GET', '/admin/wcodes', async ({ request, env }) => {
     customer: r.used_by > 0 ? { name: r.c_name, phone: r.c_phone, shop: r.c_shop } : null })), days: CODE_DAYS });
 });
 on('POST', '/admin/wcodes', async ({ request, env }) => {
-  const s = await staffUser(request, env, true); const b = await body(request);
+  const s = await staffUser(request, env, true); const b = await body(request); await audit(env, s, 'wcode_add', null, { note: b.note });
   for (let i = 0; i < 5; i++) {
     const code = newCode(), t = now();
     const r = await env.DB.prepare('INSERT OR IGNORE INTO wholesale_codes(code,note,created_by,created_at,expires_at) VALUES(?,?,?,?,?)').bind(code, str(b.note, 120) || null, s.id, t, t + CODE_DAYS * DAY).run();
@@ -863,39 +929,55 @@ on('PUT', '/admin/links', async ({ request, env }) => {
   return json({ ok: true });
 });
 
-// stock counts: every product and choice, with how many are left (untracked = null)
+// stock counts: every product and choice, per branch (untracked = null)
 on('GET', '/admin/stock', async ({ request, env }) => {
-  await staffUser(request, env);
+  const s = await staffUser(request, env, false, true);
   const prods = await allProducts(env, true);
   const rows = [];
+  const mine = s.branch === 'all' ? null : s.branch;
+  const row = (p, variant, img) => {
+    const tracked = p._stock[variant] !== undefined;
+    const qk = tracked ? (p._bstock.k[variant] ?? 0) : null, qm = tracked ? (p._bstock.m[variant] ?? 0) : null;
+    return { id: p.id, name: p.ar, variant, qk, qm, qty: !tracked ? null : mine ? (mine === 'k' ? qk : qm) : Math.max(0, qk) + Math.max(0, qm), img, on: p.in_stock, hidden: p.hidden, cat: p.cat };
+  };
   for (const p of prods) {
-    const st = p._stock || {};
     const img = (p.img || [])[0] || '';
-    if (p.variants) for (const v of vItems(p)) rows.push({ id: p.id, name: p.ar, variant: v.n, qty: st[v.n] ?? null, img: v.img || img, on: p.in_stock, hidden: p.hidden, cat: p.cat });
-    else rows.push({ id: p.id, name: p.ar, variant: '', qty: st[''] ?? null, img, on: p.in_stock, hidden: p.hidden, cat: p.cat });
+    if (p.variants) for (const v of vItems(p)) rows.push(row(p, v.n, v.img || img));
+    else rows.push(row(p, '', img));
   }
   const { results: w } = await env.DB.prepare('SELECT product_id,variant,COUNT(*) n FROM restock_alerts WHERE ready_at IS NULL GROUP BY product_id,variant').all();
   const wm = new Map(w.map(r => [r.product_id + '\u0001' + r.variant, r.n]));
   for (const r of rows) r.waiting = wm.get(r.id + '\u0001' + r.variant) || 0;
-  return json({ rows });
+  return json({ rows, branch: s.branch });
 });
+// set the count of one branch. Branch staff change their own branch; the owner / all-branch staff pick the branch.
 on('PUT', '/admin/stock', async ({ request, env, waitUntil }) => {
-  await staffUser(request, env); const b = await body(request);
+  const s = await staffUser(request, env); const b = await body(request);
   const pid = str(b.product_id, 80), variant = str(b.variant, 120);
+  const branch = s.branch !== 'all' ? s.branch : (b.branch === 'k' || b.branch === 'm' ? b.branch : fail(400, 'branch', 'اختر الفرع'));
+  if (s.branch !== 'all' && b.branch && b.branch !== s.branch) fail(403, 'forbidden', 'تكدر تعدّل مخزون فرعك فقط');
   const p = await env.DB.prepare('SELECT data FROM products WHERE id=?').bind(pid).first();
   if (!p) fail(404, 'nf', 'المنتج غير موجود');
   const d = JSON.parse(p.data);
   if (d.variants ? !vItems(d).some(v => v.n === variant) : variant !== '') fail(400, 'variant', 'الخيار غير موجود');
-  const old = await env.DB.prepare('SELECT qty FROM stock WHERE product_id=? AND variant=?').bind(pid, variant).first();
+  const totalOf = async () => (await env.DB.prepare('SELECT SUM(MAX(qty,0)) t, COUNT(*) n FROM bstock WHERE product_id=? AND variant=?').bind(pid, variant).first());
+  const before = await totalOf();
+  const old = await env.DB.prepare('SELECT qty FROM bstock WHERE branch=? AND product_id=? AND variant=?').bind(branch, pid, variant).first();
   if (b.qty === null || b.qty === '') {
-    await env.DB.prepare('DELETE FROM stock WHERE product_id=? AND variant=?').bind(pid, variant).run();
-    if (old && old.qty <= 0) await restocked(env, pid, variant, waitUntil);
+    if (s.branch !== 'all') fail(403, 'forbidden', 'إلغاء العدّ للمدير فقط');
+    await env.DB.prepare('DELETE FROM bstock WHERE product_id=? AND variant=?').bind(pid, variant).run();
+    if (before.n && !before.t) await restocked(env, pid, variant, waitUntil);
+    await audit(env, s, 'stock', pid, { variant, qty: null });
     return json({ ok: true, qty: null });
   }
   const qty = int(b.qty); if (qty === null || qty < 0 || qty > 100000) fail(400, 'qty', 'العدد غير صحيح');
-  await env.DB.prepare('INSERT INTO stock(product_id,variant,qty,updated_at) VALUES(?,?,?,?) ON CONFLICT(product_id,variant) DO UPDATE SET qty=excluded.qty, updated_at=excluded.updated_at')
-    .bind(pid, variant, qty, now()).run();
-  if (qty > 0 && (!old || old.qty <= 0)) await restocked(env, pid, variant, waitUntil);
+  const t = now(), other = branch === 'k' ? 'm' : 'k';
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO bstock(branch,product_id,variant,qty,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(branch,product_id,variant) DO UPDATE SET qty=excluded.qty, updated_at=excluded.updated_at').bind(branch, pid, variant, qty, t),
+    env.DB.prepare('INSERT OR IGNORE INTO bstock(branch,product_id,variant,qty,updated_at) VALUES(?,?,?,0,?)').bind(other, pid, variant, t)]);
+  const after = await totalOf();
+  if (after.t > 0 && (!before.n || before.t <= 0)) await restocked(env, pid, variant, waitUntil);
+  await audit(env, s, 'stock', pid, { variant, branch, from: old ? old.qty : null, to: qty });
   return json({ ok: true, qty });
 });
 
@@ -938,15 +1020,18 @@ on('GET', '/admin/clients/:phone', async ({ request, env, params }) => {
   if (phone.length !== 11) fail(400, 'phone', 'رقم غير صحيح');
   const br = s.branch === 'all' ? '' : ' AND branch=?';
   const { results } = await env.DB.prepare(`SELECT * FROM orders WHERE phone=?${br} ORDER BY id DESC LIMIT 300`).bind(phone, ...(s.branch === 'all' ? [] : [s.branch])).all();
-  const acc = await env.DB.prepare('SELECT id,phone,name,w_status,shop_name,shop_addr,w_code,city,addr,created_at,deleted_at FROM customers WHERE phone=?').bind(phone).first();
-  if (!results.length && !(acc && s.branch === 'all')) fail(404, 'nf', 'لا يوجد زبون بهذا الرقم');
+  const acc = await env.DB.prepare('SELECT id,phone,phone2,name,w_status,shop_name,shop_addr,w_code,city,addr,created_at,deleted_at,phone_verified,ref_state FROM customers WHERE phone=?').bind(phone).first();
+  const shop = await env.DB.prepare(`SELECT SUM(kind='sale') n, COALESCE(SUM(CASE WHEN kind='sale' THEN total ELSE -total END),0) total, COALESCE(SUM(debt),0) debt FROM pos_sales WHERE phone=?`).bind(phone).first();
+  const paid = await env.DB.prepare('SELECT COALESCE(SUM(amount_iqd),0) p FROM pos_payments WHERE phone=?').bind(phone).first();
+  shop.debt -= paid.p;
+  if (!results.length && !shop.n && !(acc && s.branch === 'all')) fail(404, 'nf', 'لا يوجد زبون بهذا الرقم');
   const orders = results.map(o => orderOut(o, true));
   const done = orders.filter(o => ['accepted', 'out', 'delivered'].includes(o.status));
   const addrs = [...new Set(orders.filter(o => !o.pick && o.addr).map(o => `${o.city} — ${o.addr}`))].slice(0, 10);
   const top = {};
   for (const o of done) for (const it of o.items) { const k = it.name + (it.note ? ' — ' + it.note : ''); top[k] = (top[k] || 0) + it.qty; }
   return json({
-    phone, account: acc || null,
+    phone, account: acc || null, shop,
     name: orders[0]?.name || acc?.name || '', city: orders[0]?.city || acc?.city || '',
     stats: { orders: orders.length, done: done.length, rejected: orders.filter(o => o.status === 'rejected').length,
       spent: done.reduce((a, o) => a + o.total, 0), disc: done.reduce((a, o) => a + o.disc, 0),
@@ -983,12 +1068,16 @@ on('GET', '/admin/staff', async ({ request, env }) => {
   return json({ staff: results });
 });
 on('POST', '/admin/staff', async ({ request, env }) => {
-  await staffUser(request, env, true); const b = await body(request);
+  const me = await staffUser(request, env, true); const b = await body(request);
   const username = str(b.username, 40).toLowerCase(); if (!/^[a-z0-9_.]{3,40}$/.test(username)) fail(400, 'username', 'اسم المستخدم: أحرف إنگليزية وأرقام فقط');
   const pass = String(b.password || ''); if (pass.length < 8) fail(400, 'password', 'كلمة السر يجب أن تكون 8 أحرف على الأقل');
+  const role = ['owner', 'cashier'].includes(b.role) ? b.role : 'staff', branch = ['k', 'm'].includes(b.branch) ? b.branch : 'all';
+  if (role === 'cashier' && branch === 'all') fail(400, 'branch', 'حساب الكاشير لازم يكون لفرع واحد');
+  if (await env.DB.prepare('SELECT 1 FROM staff WHERE username=?').bind(username).first()) fail(409, 'username', 'اسم المستخدم موجود، اختر اسم ثاني');
   const salt = rand(16);
   await env.DB.prepare('INSERT INTO staff(username,name,pass,salt,role,branch,must_change,active,created_at) VALUES(?,?,?,?,?,?,1,1,?)')
-    .bind(username, str(b.name, 60) || username, await hashPass(pass, salt, env), salt, b.role === 'owner' ? 'owner' : 'staff', ['k', 'm'].includes(b.branch) ? b.branch : 'all', now()).run();
+    .bind(username, str(b.name, 60) || username, await hashPass(pass, salt, env), salt, role, branch, now()).run();
+  await audit(env, me, 'staff_add', username, { role, branch });
   return json({ ok: true }, 201);
 });
 on('PATCH', '/admin/staff/:id', async ({ request, env, params }) => {
@@ -996,17 +1085,30 @@ on('PATCH', '/admin/staff/:id', async ({ request, env, params }) => {
   if (id === me.id && (b.active === false || b.role === 'staff')) fail(400, 'self', 'لا يمكنك إيقاف حسابك أو تقليل صلاحيتك');
   const sets = [], args = [];
   if (b.name) { sets.push('name=?'); args.push(str(b.name, 60)); }
-  if (['owner', 'staff'].includes(b.role)) { sets.push('role=?'); args.push(b.role); }
+  if (['owner', 'staff', 'cashier'].includes(b.role)) { sets.push('role=?'); args.push(b.role); }
+  const cur = await env.DB.prepare('SELECT role,branch,username FROM staff WHERE id=?').bind(id).first();
+  if (!cur) fail(404, 'nf', 'الحساب غير موجود');
+  if ((b.role || cur.role) === 'cashier' && (b.branch || cur.branch) === 'all') fail(400, 'branch', 'حساب الكاشير لازم يكون لفرع واحد');
   if (['all', 'k', 'm'].includes(b.branch)) { sets.push('branch=?'); args.push(b.branch); }
   if (typeof b.active === 'boolean') { sets.push('active=?'); args.push(b.active ? 1 : 0); }
   if (b.password) { if (String(b.password).length < 8) fail(400, 'password', 'كلمة السر يجب أن تكون 8 أحرف على الأقل');
     const salt = rand(16); sets.push('pass=?', 'salt=?', 'must_change=1'); args.push(await hashPass(String(b.password), salt, env), salt); }
   if (!sets.length) return json({ ok: true });
   await env.DB.prepare(`UPDATE staff SET ${sets.join(', ')} WHERE id=?`).bind(...args, id).run();
-  if (b.active === false || b.password) await env.DB.prepare(`DELETE FROM sessions WHERE kind='s' AND uid=?`).bind(id).run();
+  if (b.active === false || b.password || b.role || b.branch) await env.DB.prepare(`DELETE FROM sessions WHERE kind='s' AND uid=?`).bind(id).run();
+  await audit(env, me, 'staff_edit', cur.username, { role: b.role, branch: b.branch, active: b.active, password: b.password ? 'تغيّرت' : undefined });
   return json({ ok: true });
 });
 
+
+// ----- POS (cashier), transfers and the activity log live in srv/pos.js; delegates in srv/reps.js -----
+const H = { json, fail, str, int, digits, now, DAY, body, staffUser, session, newSession, allProducts, vItems, stockKey, BRANCHES, CITIES, KURDISTAN, rand, sha256,
+  hashPass, checkPass, guard, failed, cleared, audit, dayOf, orderOut, notifyStaff, restocked, publicP, effectiveInStock };
+H.customer = customer;
+const G = growth(H);
+registerPos(on, H);
+registerReps(on, H);
+G.routes(on);
 
 // one-time setup: creates tables, loads the catalogue and the first staff accounts.
 // Needs the SETUP_KEY secret and refuses to run once any staff account exists.
@@ -1050,6 +1152,22 @@ async function migrate(env) {
   await run('CREATE TABLE IF NOT EXISTS promo_uses (code TEXT NOT NULL, customer_id INTEGER NOT NULL, order_id INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (order_id))');
   await run('CREATE INDEX IF NOT EXISTS promo_uses_c ON promo_uses(code, customer_id)');
   await run('ALTER TABLE orders ADD COLUMN promo TEXT');
+  // per-branch stock; the old single count moves to Karrada once
+  await run('CREATE TABLE IF NOT EXISTS bstock (branch TEXT NOT NULL, product_id TEXT NOT NULL, variant TEXT NOT NULL DEFAULT \'\', qty INTEGER NOT NULL, updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (branch, product_id, variant))');
+  if (!(await env.DB.prepare(`SELECT 1 FROM settings WHERE key='bstock_v1'`).first())) {
+    await env.DB.batch([
+      env.DB.prepare(`INSERT OR IGNORE INTO bstock(branch,product_id,variant,qty,updated_at) SELECT 'k',product_id,variant,qty,updated_at FROM stock`),
+      env.DB.prepare(`INSERT OR IGNORE INTO bstock(branch,product_id,variant,qty,updated_at) SELECT 'm',product_id,variant,0,updated_at FROM stock`),
+      env.DB.prepare(`INSERT OR REPLACE INTO settings(key,value) VALUES('bstock_v1','1')`)]);
+  }
+  await run('CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, staff_id INTEGER, staff_name TEXT, role TEXT, branch TEXT, action TEXT NOT NULL, ref TEXT, detail TEXT)');
+  await run('CREATE INDEX IF NOT EXISTS audit_t ON audit(t)');
+  for (const q of POS_SCHEMA) await run(q);
+  for (const q of REP_SCHEMA) await run(q);
+  for (const q of GROWTH_SCHEMA) await run(q);
+  if (!(await env.DB.prepare(`SELECT 1 FROM settings WHERE key='refphones_v1'`).first())) // every number that ever had an account can never count as a "new friend"
+    await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO referral_phones(phone,first_at) SELECT phone, created_at FROM customers'),
+      env.DB.prepare(`INSERT OR REPLACE INTO settings(key,value) VALUES('refphones_v1','1')`)]);
   migrated = true;
 }
 
