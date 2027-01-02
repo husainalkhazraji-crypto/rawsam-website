@@ -1,2 +1,4 @@
 /tools/* /404.html 404
 /README.md /404.html 404
+/srv/* /404.html 404
+/db/* /404.html 404

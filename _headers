@@ -12,3 +12,6 @@
 
 /admin/*
   Cache-Control: no-cache
+
+/rep/*
+  Cache-Control: no-cache
